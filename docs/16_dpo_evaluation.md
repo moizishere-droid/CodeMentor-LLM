@@ -45,8 +45,9 @@ on test split using ROUGE and BERTScore metrics.
 ## Key Findings
 - DPO best on ROUGE-2 and ROUGE-L — better sequence alignment
 - BERTScore F1 — SFT slightly better than DPO
-- Both SFT and DPO significantly better than base
-- More preference pairs would improve DPO quality
+- Both have higher observed similarity scores than base in this 50-example run; statistical significance and code correctness were not established
+- More independently reviewed pairs are a candidate experiment; improvement is not guaranteed
 
 ## Results Storage
 - data/results/dpo_evaluation_results.json
+These scores describe the saved run before the code review. The current evaluator uses greedy generation, a seeded shuffled test subset, a test-content hash and saved predictions/references. It has not been rerun with GPU weights. Compare models within the same evaluation run; do not mix this table with the separate two-way SFT evaluation.

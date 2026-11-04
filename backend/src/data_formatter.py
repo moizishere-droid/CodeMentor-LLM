@@ -3,8 +3,6 @@ Data Formatter for CodeMentor-LLM
 Converts CodeAlpaca dataset samples to Llama-3 chat template format.
 """
 
-from transformers import AutoTokenizer
-from src.inference import generate_response
 
 def extract_instruction(text: str) -> str:
     """Extract instruction from formatted text."""
@@ -23,6 +21,7 @@ SYSTEM_PROMPT = (
 
 def load_tokenizer(model_id: str = "meta-llama/Llama-3.2-3B-Instruct"):
     """Load Llama-3 tokenizer."""
+    from transformers import AutoTokenizer
     tokenizer = AutoTokenizer.from_pretrained(model_id)
     return tokenizer
 
@@ -92,70 +91,53 @@ def format_preference_pair(prompt: str, chosen: str, rejected: str) -> dict:
         "rejected": rejected
     }
 
-def build_preference_dataset(train_dataset, sft_model, tokenizer, n_samples: int = 200) -> list:
-    """
-    Build preference dataset from SFT and base model responses.
-    Args:
-        train_dataset: HuggingFace dataset
-        sft_model: PeftModel with SFT adapter
-        tokenizer: tokenizer
-        n_samples: number of preference pairs to generate
-    Returns:
-        list of preference pairs
-    """
-    preference_pairs = []
+def build_preference_dataset(train_dataset, sft_model, tokenizer, n_samples: int = 200, reviewer=None) -> list:
+    """Generate candidate answers and retain only explicitly reviewed preferences.
 
-    for i, sample in enumerate(train_dataset.select(range(n_samples))):
+    reviewer(prompt, sft_text, base_text) returns (chosen, rejected) or None.
+    A model's identity alone is not evidence that its answer is better.
+    """
+    from src.inference import generate_response
+    if reviewer is None:
+        raise ValueError("A reviewer is required to label preference pairs")
+    if n_samples < 1:
+        raise ValueError("n_samples must be positive")
+    preference_pairs = []
+    for sample in train_dataset.select(range(min(n_samples, len(train_dataset)))):
         instruction = extract_instruction(sample["text"])
         if not instruction:
             continue
-
-        # Chosen — SFT model response
         sft_model.enable_adapter_layers()
-        chosen = generate_response(sft_model, tokenizer, instruction)
-
-        # Rejected — base model response
-        sft_model.disable_adapter_layers()
-        rejected = generate_response(sft_model, tokenizer, instruction)
-
-        preference_pairs.append(
-            format_preference_pair(instruction, chosen, rejected)
-        )
-
+        sft_result = generate_response(sft_model, tokenizer, instruction)
+        # The context restores the active adapter even when generation fails.
+        with sft_model.disable_adapter():
+            base_result = generate_response(sft_model, tokenizer, instruction)
+        if not sft_result["success"] or not base_result["success"]:
+            continue
+        sft_text, base_text = sft_result["response"].strip(), base_result["response"].strip()
+        if not sft_text or not base_text or sft_text == base_text:
+            continue
+        ranking = reviewer(instruction, sft_text, base_text)
+        if ranking is None:
+            continue
+        chosen, rejected = ranking
+        if (chosen, rejected) not in ((sft_text, base_text), (base_text, sft_text)):
+            raise ValueError("Reviewer must rank the two candidate answers")
+        preference_pairs.append(format_preference_pair(instruction, chosen, rejected))
     return preference_pairs
 
-if __name__ == "__main__":
-    from datasets import load_dataset
-    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
-    from peft import PeftModel
-    import torch
 
-    # Load tokenizer
-    tokenizer = load_tokenizer()
-
-    # Load dataset
-    dataset = load_dataset("sahil2801/CodeAlpaca-20k")
-
-    # Format SFT dataset
-    formatted = format_dataset(dataset["train"], tokenizer)
-    print(f"Formatted dataset size: {len(formatted)}")
-
-    # Build preference dataset
-    bnb_config = BitsAndBytesConfig(
-        load_in_4bit=True,
-        bnb_4bit_quant_type="nf4",
-        bnb_4bit_compute_dtype=torch.bfloat16,
-        bnb_4bit_use_double_quant=True,
-    )
-    base_model = AutoModelForCausalLM.from_pretrained(
-        "meta-llama/Llama-3.2-3B-Instruct",
-        quantization_config=bnb_config,
-        device_map="auto",
-    )
-    sft_model = PeftModel.from_pretrained(
-        base_model,
-        "Abdulmoiz123/codementor-llm-sft"
-    )
-    splits = load_dataset("Abdulmoiz123/codementor-llm-splits")
-    pairs = build_preference_dataset(splits["train"], sft_model, tokenizer)
-    print(f"Preference pairs: {len(pairs)}")
+def to_chat_preference_pair(sample: dict) -> dict:
+    """Give DPO the same system/user/assistant roles used during SFT."""
+    values = [sample.get(key) for key in ("prompt", "chosen", "rejected")]
+    if any(not isinstance(value, str) or not value.strip() for value in values):
+        raise ValueError("Preference prompt and answers must be nonempty text")
+    prompt, chosen, rejected = values
+    if chosen.strip() == rejected.strip():
+        raise ValueError("Preference answers must differ")
+    return {
+        "prompt": [{"role": "system", "content": SYSTEM_PROMPT},
+                   {"role": "user", "content": prompt}],
+        "chosen": [{"role": "assistant", "content": chosen}],
+        "rejected": [{"role": "assistant", "content": rejected}],
+    }

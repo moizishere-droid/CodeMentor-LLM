@@ -4,6 +4,8 @@ Computes ROUGE and BERTScore for base and SFT models.
 """
 
 import json
+from pathlib import Path
+import hashlib
 import torch
 from datasets import load_dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
@@ -11,7 +13,7 @@ from peft import PeftModel
 from rouge_score import rouge_scorer
 from bert_score import score as bert_score
 
-from config import MODEL_ID, bnb_config, SYSTEM_PROMPT
+from src.config import MODEL_ID, bnb_config, SYSTEM_PROMPT
 
 
 def load_tokenizer(model_id: str):
@@ -29,6 +31,7 @@ def load_sft_model(model_id: str, adapter_id: str):
         device_map="auto",
     )
     model = PeftModel.from_pretrained(base_model, adapter_id)
+    model.eval()
     return model
 
 
@@ -48,9 +51,7 @@ def generate_response(model, tokenizer, instruction: str, max_new_tokens: int = 
         outputs = model.generate(
             inputs,
             max_new_tokens=max_new_tokens,
-            temperature=0.7,
-            top_p=0.9,
-            do_sample=True,
+            do_sample=False,
             pad_token_id=tokenizer.eos_token_id,
             repetition_penalty=1.3,
         )
@@ -82,6 +83,8 @@ def extract_reference(text: str) -> str:
 
 def compute_rouge(predictions: list, references: list) -> dict:
     """Compute ROUGE scores."""
+    if not predictions or len(predictions) != len(references):
+        raise ValueError("Expected equally sized, nonempty predictions and references")
     scorer = rouge_scorer.RougeScorer(
         ['rouge1', 'rouge2', 'rougeL'],
         use_stemmer=True
@@ -117,7 +120,9 @@ def evaluate(adapter_id: str, n_samples: int = 50):
 
     # Load test dataset
     dataset = load_dataset("Abdulmoiz123/codementor-llm-splits")
-    test_dataset = dataset["test"].select(range(n_samples))
+    if not 1 <= n_samples <= len(dataset["test"]):
+        raise ValueError("n_samples must be between 1 and the test split size")
+    test_dataset = dataset["test"].shuffle(seed=42).select(range(n_samples))
 
     # Extract instructions and references
     instructions = [extract_instruction(s["text"]) for s in test_dataset]
@@ -150,11 +155,17 @@ def evaluate(adapter_id: str, n_samples: int = 50):
         "model": adapter_id,
         "base_model": MODEL_ID,
         "test_samples": n_samples,
+        "generation": {"do_sample": False, "max_new_tokens": 256, "selection_seed": 42},
+        "test_sha256": hashlib.sha256(json.dumps(list(test_dataset), sort_keys=True).encode()).hexdigest(),
+        "predictions": {"base": base_predictions, "sft": sft_predictions, **({"dpo": dpo_predictions} if "dpo_predictions" in locals() else {})},
+        "references": references,
         "rouge_scores": {"base": base_rouge, "sft": sft_rouge},
         "bert_scores": {"base": base_bert, "sft": sft_bert},
     }
 
-    with open("data/results/sft_evaluation_results.json", "w") as f:
+    output = Path(__file__).resolve().parents[2] / "data/results/sft_evaluation_results.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w") as f:
         json.dump(results, f, indent=4)
 
     print("Evaluation complete")
@@ -178,7 +189,9 @@ def evaluate_three_way(sft_adapter_id: str,dpo_adapter_id: str,n_samples: int = 
 
     # Load test dataset
     dataset = load_dataset("Abdulmoiz123/codementor-llm-splits")
-    test_dataset = dataset["test"].select(range(n_samples))
+    if not 1 <= n_samples <= len(dataset["test"]):
+        raise ValueError("n_samples must be between 1 and the test split size")
+    test_dataset = dataset["test"].shuffle(seed=42).select(range(n_samples))
 
     # Extract instructions and references
     instructions = [extract_instruction(s["text"]) for s in test_dataset]
@@ -225,6 +238,10 @@ def evaluate_three_way(sft_adapter_id: str,dpo_adapter_id: str,n_samples: int = 
             "dpo": dpo_adapter_id
         },
         "test_samples": n_samples,
+        "generation": {"do_sample": False, "max_new_tokens": 256, "selection_seed": 42},
+        "test_sha256": hashlib.sha256(json.dumps(list(test_dataset), sort_keys=True).encode()).hexdigest(),
+        "predictions": {"base": base_predictions, "sft": sft_predictions, **({"dpo": dpo_predictions} if "dpo_predictions" in locals() else {})},
+        "references": references,
         "rouge_scores": {
             "base": base_rouge,
             "sft": sft_rouge,
@@ -237,7 +254,9 @@ def evaluate_three_way(sft_adapter_id: str,dpo_adapter_id: str,n_samples: int = 
         }
     }
 
-    with open("data/results/dpo_evaluation_results.json", "w") as f:
+    output = Path(__file__).resolve().parents[2] / "data/results/dpo_evaluation_results.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w") as f:
         json.dump(results, f, indent=4)
 
     print("\nThree-way Evaluation Complete")

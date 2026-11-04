@@ -12,14 +12,11 @@ from api.routes import router
 from api.auth import router as auth_router
 from api.database import create_tables
 
-if os.getenv("USE_LOCAL_MODEL", "false").lower() == "true":
-    from api.model_loader_prod import load_model, generate_response
-else:
-    from api.model_loader import load_model, generate_response
+from api.model_loader import load_model
 
 
-# FastAPI lifespan context manager to handle startup and shutdown events for the application. 
-# This is where we can initialize resources like the model and database connections. 
+# FastAPI lifespan context manager to handle startup and shutdown events for the application.
+# This is where we can initialize resources like the model and database connections.
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """
@@ -36,7 +33,7 @@ async def lifespan(app: FastAPI):
     print("Shutting down CodeMentor-LLM API...")
 
 
-# Create FastAPI app 
+# Create FastAPI app
 app = FastAPI(
     title="CodeMentor-LLM API",
     description="REST API for CodeMentor-LLM — a fine-tuned coding assistant",
@@ -47,8 +44,8 @@ app = FastAPI(
 # Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:8501").split(",") if origin.strip()],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -61,7 +58,7 @@ app.include_router(auth_router)
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(
-        "main:app",
+        "api.main:app",
         host="0.0.0.0",
         port=8000,
         reload=False

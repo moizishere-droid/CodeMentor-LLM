@@ -1,61 +1,7 @@
-# Phase 22 — Testing (pytest)
+# Verification
 
-## Goal
-Write unit tests for all critical functions using pytest.
+The improvement notebook stages candidate source, runs CPU tests, and exports only after the checks pass. It records 85 passing tests: API validation, registration/login/logout/expiry, user history isolation, legacy database migration, search/stars, generation budgets, preference text extraction and adapter restoration, empty-data cleaning, streaming failures, frontend interactions, and deployment-copy agreement.
 
-## Test Files
-- tests/test_data_formatter.py — data formatting functions
-- tests/test_data_cleaner.py   — data cleaning functions
-- tests/test_inference.py      — inference pipeline
-- tests/test_api.py            — API endpoints
+Training setup tests use recording doubles to check quantized preparation, the frozen SFT reference and unquantized safe merge. They do not test CUDA kernels, actual optimization, GPU memory usage, convergence or generated-code correctness. Existing model scores were not recomputed.
 
-## Test Results
-- Total tests  : 29
-- Passed       : 29
-- Failed       : 0
-- Warnings     : 3 (deprecation warnings — non critical)
-
-## Test Coverage
-
-### test_data_formatter.py
-- format_preference_pair basic
-- format_preference_pair keys
-- format_preference_pair empty strings
-- system prompt exists
-- format_preference_pair returns dict
-
-### test_data_cleaner.py
-- remove_duplicates basic
-- remove_duplicates no duplicates
-- remove_nulls basic
-- remove_nulls no nulls
-- is_low_quality short response
-- is_low_quality good response
-- filter_low_quality basic
-- remove_duplicates returns tuple
-- remove_nulls empty string
-
-### test_inference.py
-- validate_input valid
-- validate_input empty
-- validate_input whitespace
-- validate_input too long
-- validate_input non string
-- validate_input normal question
-- validate_input max length
-- validate_input returns tuple
-
-### test_api.py
-- health endpoint
-- generate endpoint valid
-- generate endpoint empty prompt
-- generate endpoint missing prompt
-- logs endpoint
-- logs endpoint with limit
-- generate endpoint max tokens limit
-
-## Running Tests
-```bash
-cd backend
-pytest tests/ -v
-```
+The review environment used Python 3.11.9, Streamlit 1.45.1 and the available local API/test dependencies. One third-party Starlette/httpx deprecation warning remained. For a fresh environment, install backend/requirements-dev.txt and frontend/requirements.txt, then run `python -m pytest backend/tests frontend/tests/test_workspace.py -q` from the project root.

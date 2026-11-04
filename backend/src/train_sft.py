@@ -11,7 +11,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from peft import prepare_model_for_kbit_training, get_peft_model
 from trl import SFTTrainer, SFTConfig
 
-from config import (
+from src.config import (
     MODEL_ID,
     bnb_config,
     lora_config,
@@ -44,8 +44,8 @@ def load_model(model_id: str):
 def load_datasets():
     """Load train and validation splits."""
     dataset = load_dataset(SFT_CONFIG["dataset_id"])
-    train_dataset = dataset["train"].select(range(5000))
-    val_dataset = dataset["validation"].select(range(500))
+    train_dataset = dataset["train"].shuffle(seed=42).select(range(min(5000, len(dataset["train"]))))
+    val_dataset = dataset["validation"].shuffle(seed=42).select(range(min(500, len(dataset["validation"]))))
     print(f"Train samples : {len(train_dataset)}")
     print(f"Val samples   : {len(val_dataset)}")
     return train_dataset, val_dataset

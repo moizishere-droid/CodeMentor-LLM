@@ -7,7 +7,7 @@ for deployment-ready inference.
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 from peft import PeftModel
-from config import MODEL_ID, bnb_config
+from src.config import MODEL_ID
 
 
 def load_model_with_adapter(model_id: str, adapter_id: str):
@@ -26,7 +26,6 @@ def load_model_with_adapter(model_id: str, adapter_id: str):
     # Load base model
     base_model = AutoModelForCausalLM.from_pretrained(
         model_id,
-        quantization_config=bnb_config,
         device_map="auto",
         torch_dtype=torch.bfloat16,
     )
@@ -47,7 +46,7 @@ def merge_adapter(model) -> AutoModelForCausalLM:
         Merged LlamaForCausalLM model
     """
     print("Merging adapter into base model...")
-    merged_model = model.merge_and_unload()
+    merged_model = model.merge_and_unload(safe_merge=True)
     print(f"Merged model type: {type(merged_model)}")
     print(f"Memory footprint: {merged_model.get_memory_footprint() / 1024**3:.2f} GB")
     return merged_model

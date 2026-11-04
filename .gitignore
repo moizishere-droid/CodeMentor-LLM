@@ -1,4 +1,3 @@
-'''
 # Virtual environment
 venv/
 .ui-tools/
@@ -35,8 +34,13 @@ logs/
 
 # W&B
 wandb/
-'''
 
 # Private account/history databases
 *.db
 *.db-*
+
+.hf-tools/
+.video-tools/
+work/
+
+.venv/

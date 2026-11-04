@@ -16,7 +16,7 @@ HUB_MODEL_ID = "Abdulmoiz123/codementor-llm"
 bnb_config = BitsAndBytesConfig(
     load_in_4bit=True,
     bnb_4bit_quant_type="nf4",
-    bnb_4bit_compute_dtype=torch.bfloat16,
+    bnb_4bit_compute_dtype=torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else torch.float16,
     bnb_4bit_use_double_quant=True,
 )
 
@@ -65,16 +65,4 @@ DPO_CONFIG = {
     "report_to": "wandb",
 }
 
-# Inference Config
-INFERENCE_CONFIG = {
-    "max_new_tokens": 512,
-    "temperature": 0.7,
-    "top_p": 0.9,
-    "do_sample": True,
-}
-
-# System Prompt
-SYSTEM_PROMPT = (
-    "You are a helpful coding assistant. "
-    "Answer coding questions clearly and concisely with working code examples."
-)
+from src.settings import INFERENCE_CONFIG, SYSTEM_PROMPT

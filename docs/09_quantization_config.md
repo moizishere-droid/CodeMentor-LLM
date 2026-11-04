@@ -6,7 +6,7 @@ for memory efficient fine-tuning on T4 GPU.
 
 ## Quantization Config
 - Type             : QLoRA 4-bit NF4
-- Compute dtype    : bfloat16
+- Current compute dtype: bfloat16 on supported GPUs, otherwise float16 (including T4)
 - Double quant     : True
 - Library          : bitsandbytes==0.45.3
 

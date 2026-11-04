@@ -1,54 +1,7 @@
-# Phase 20 — FastAPI REST API + SQLite Logging
+# FastAPI API
 
-## Goal
-Build production-ready REST API for model inference
-with SQLite logging for every request.
+The current API supports POST /auth/register, POST /auth/login, POST /auth/logout, GET /health, POST /generate, POST /generate/stream, GET /logs and PATCH /logs/{log_id}/star. Generation, history and starring require an unexpired bearer session. History and star queries are scoped to the authenticated user.
 
-## API Structure
-backend/api/
-├── schemas.py      ← Pydantic request/response models
-└── database.py     ← SQLite logging
-├── model_loader.py ← loads model once at startup or use deploy model API
-├── routes.py       ← API endpoints
-├── main.py         ← FastAPI app + lifespan
+Prompt length is 1 to 2,048 characters and whitespace-only input is rejected before inference. Output defaults to 512 tokens and is capped at 1,024. Streaming uses server-sent events with token/error objects and a completion marker. The database stores success only when upstream completion and nonempty text are confirmed.
 
-## Endpoints
-| Method | Endpoint   | Description                    |
-|--------|------------|--------------------------------|
-| GET    | /health    | API health check               |
-| POST   | /generate  | Generate response for prompt   |
-| GET    | /logs      | Retrieve recent inference logs |
-
-## Request/Response Format
-
-### POST /generate
-Request:
-- prompt        : string (1-2048 chars)
-- max_new_tokens: int (1-1024, default 512)
-
-Response:
-- response  : generated text
-- latency_ms: inference time in milliseconds
-- success   : boolean
-
-## Database Schema
-Table: inference_logs
-- id         : Integer (primary key)
-- prompt     : String
-- response   : String
-- latency_ms : Float
-- timestamp  : DateTime
-- success    : Boolean
-
-## Key Design Decisions
-- Model loaded once at startup via lifespan — not per request
-- SQLite chosen for simplicity — no external DB needed
-- CORS enabled — allows frontend to call API
-- Pydantic validation — rejects invalid requests automatically
-
-## Tech Stack
-- FastAPI    : REST API framework
-- Pydantic   : request/response validation
-- SQLAlchemy : database ORM
-- SQLite     : lightweight database
-- Uvicorn    : ASGI server
+Passwords use salted PBKDF2; stored sessions contain hashes rather than bearer tokens. Session expiry is seven days and logout revokes the token. CORS origins are configurable; the combined app talks to its internal API from the Streamlit server. SQLite needs durable compatible storage to retain records across rebuilds.

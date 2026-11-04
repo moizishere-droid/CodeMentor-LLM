@@ -98,21 +98,30 @@ def stream_generate_response(prompt: str, max_new_tokens: int = 512):
         stream=True,
         timeout=(30, 180),
     )
-    response.raise_for_status()
-
     try:
+        response.raise_for_status()
+        completed = False
+        received_text = False
         for line in response.iter_lines(chunk_size=1, decode_unicode=True):
             if not line or not line.startswith("data:"):
                 continue
 
             data = line[5:].strip()
             if data == "[DONE]":
+                completed = True
                 break
 
             event = json.loads(data)
             if "error" in event:
                 raise RuntimeError(event["error"])
             if "token" in event:
+                if not isinstance(event["token"], str):
+                    raise RuntimeError("Inference returned an invalid text chunk")
+                received_text = received_text or bool(event["token"].strip())
                 yield event["token"]
+        if not completed:
+            raise RuntimeError("Inference stream ended early")
+        if not received_text:
+            raise RuntimeError("Inference returned an empty answer")
     finally:
         response.close()

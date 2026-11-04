@@ -3,7 +3,7 @@ Pydantic schemas for CodeMentor-LLM API
 Defines request and response models.
 """
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, ConfigDict
 from datetime import datetime
 
 
@@ -11,13 +11,16 @@ class GenerateRequest(BaseModel):
     prompt: str = Field(...,description="Coding question or prompt",min_length=1,max_length=2048)
     max_new_tokens: int = Field(default=512,description="Maximum tokens to generate",ge=1,le=1024)
 
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "prompt": "Write a Python function to reverse a string.",
-                "max_new_tokens": 512
-            }
-        }
+    @field_validator("prompt")
+    @classmethod
+    def validate_prompt(cls, value):
+        if not value.strip():
+            raise ValueError("Prompt cannot be whitespace only")
+        return value
+
+    model_config = ConfigDict(json_schema_extra={"example": {
+        "prompt": "Write a Python function to reverse a string.", "max_new_tokens": 512
+    }})
 
 
 class GenerateResponse(BaseModel):
@@ -41,8 +44,7 @@ class LogEntry(BaseModel):
     success: bool
     starred: bool = False
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class LogsResponse(BaseModel):

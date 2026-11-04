@@ -8,7 +8,7 @@ dataset using QLoRA + SFTTrainer for coding Q&A task.
 - Model             : meta-llama/Llama-3.2-3B-Instruct
 - Dataset           : Abdulmoiz123/codementor-llm-splits
 - Train samples     : 5,000 (reduced from 15,219 due to T4 constraints)
-- Val samples       : 1000
+- Current source validation subset: 500 (seeded selection)
 - Epochs            : 3
 - Batch size        : 4
 - Gradient accum    : 4
@@ -22,7 +22,7 @@ dataset using QLoRA + SFTTrainer for coding Q&A task.
 - LoRA rank         : 16
 - LoRA alpha        : 32
 
-## Training Results
+## Recorded training results before the code review
 | Epoch | Train Loss | Val Loss |
 |-------|------------|----------|
 | 1     | 0.5079     | 0.5381   |
@@ -53,3 +53,4 @@ dataset using QLoRA + SFTTrainer for coding Q&A task.
 
 ## Source File
 - backend/src/train_sft.py
+The 5,000-example cap and three epochs reflect Colab T4 memory and runtime limits, including out-of-memory failures with the larger workload. The current source shuffles with seed 42 before selecting up to 5,000 training and 500 validation examples. Changing that subset does not change existing model weights; a future GPU run would be a new experiment.

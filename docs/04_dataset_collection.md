@@ -7,7 +7,7 @@
 - Source: sahil2801/CodeAlpaca-20k
 - Size: 20,022 samples
 - Columns: instruction, input, output
-- License: Apache 2.0
+- License: CC BY 4.0, as listed on the primary dataset card
 - Format: Alpaca
 
 ### Backup Dataset
@@ -15,7 +15,7 @@
 - Source: iamtarun/python_code_instructions_18k_alpaca
 - Size: 18,612 samples
 - Columns: instruction, input, output, prompt
-- License: Apache 2.0
+- License: not verified from the backup dataset card; do not assume Apache 2.0
 - Format: Alpaca
 
 ## Combined Stats

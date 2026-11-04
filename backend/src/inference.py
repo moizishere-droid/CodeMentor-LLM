@@ -5,9 +5,7 @@ for coding questions.
 """
 
 import time
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
-from src.config import MODEL_ID, INFERENCE_CONFIG, SYSTEM_PROMPT
+from src.settings import INFERENCE_CONFIG, SYSTEM_PROMPT
 
 # Merged model ID
 MERGED_MODEL_ID = "Abdulmoiz123/codementor-llm-merged"
@@ -21,6 +19,8 @@ def load_model_and_tokenizer(model_id: str = MERGED_MODEL_ID):
     Returns:
         tuple of model and tokenizer
     """
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
     bnb_config = BitsAndBytesConfig(
         load_in_4bit=True,
         bnb_4bit_quant_type="nf4",
@@ -84,6 +84,7 @@ def generate_response(
     Returns:
         dict with response, latency_ms, and success flag
     """
+    import torch
     # Validate input
     is_valid, error_message = validate_input(prompt)
     if not is_valid:

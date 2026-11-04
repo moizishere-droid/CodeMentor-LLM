@@ -15,8 +15,7 @@ Developers face three daily problems:
 - Can't find clear explanation for a concept
 - Need working code snippets fast
 
-General purpose LLMs are not fine-tuned for structured,
-instructional, focused coding responses.
+The project tests whether a small coding-data fine-tune can change the response style of an already instruction-tuned model. A stronger base model or prompt-only approach remains a valid alternative.
 
 ## Two Stage Training Plan
 - Stage 1 — SFT with QLoRA 4-bit on CodeAlpaca-20K --> “learn how to answer”

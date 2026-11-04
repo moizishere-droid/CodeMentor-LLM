@@ -23,6 +23,6 @@
 
 ## Key Decisions
 - Fixed seed 42 for reproducibility
-- Stratified split not needed — single text column
+- Random splitting was used; having one text column does not rule out topic-aware splitting. The local review found no repeated prompts within or across the saved splits.
 - All splits pushed to HuggingFace Hub for versioning
 - Test split will be used for final evaluation only

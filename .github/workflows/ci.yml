@@ -1,0 +1,21 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r backend/requirements-dev.txt -r frontend/requirements.txt
+      - run: python -m pytest backend/tests frontend/tests/test_workspace.py -q
+      - run: python -m compileall -q backend frontend hf-combined

@@ -1,50 +1,5 @@
-# Phase 23 — CI/CD with GitHub Actions
+# Continuous integration
 
-## Goal
-Automate code quality checks and testing on every
-push to main branch using GitHub Actions.
+The repository now contains `.github/workflows/ci.yml`. On pushes and pull requests to main it checks out the repository and combined-app submodule, installs the lightweight test dependencies under Python 3.11, runs backend and frontend tests, then compiles app source. It does not train or publish models, deploy Modal or update the Space.
 
-## Why CI/CD
-- Every commit automatically verified
-- Catches bugs before they reach production
-- Shows professional engineering discipline
-- Green checkmarks on GitHub commits
-
-## Pipeline Structure
-Push code to GitHub
-↓
-Job 1 — Lint (ruff)
-↓ passes
-Job 2 — Test (pytest)
-↓ passes
-Green checkmark 
-
-## CI Pipeline File
-- Location: .github/workflows/ci.yml
-- Trigger: push or pull request to main branch
-
-## Job 1 — Lint
-- Tool: ruff
-- Checks: backend/src and backend/api
-- Catches: syntax errors, unused imports, bad style
-- Ignored: E501 (long lines)
-
-## Job 2 — Test
-- Tool: pytest
-- Tests: backend/tests/
-- Total: 29 tests
-- Runs only if lint passes
-
-## Test Coverage
-- test_data_formatter.py — 5 tests
-- test_data_cleaner.py   — 9 tests
-- test_inference.py      — 8 tests
-- test_api.py            — 7 tests
-
-## Secrets Used
-- HF_TOKEN — HuggingFace token for API calls
-- MODAL_ENDPOINT — Modal serverless GPU endpoint
-
-## What is NOT included
-- CD (Continuous Deployment) — HF Spaces deploys automatically from its own git repo
-- Docker build in CI — no GPU available on GitHub runners
+The workflow was added locally and has not yet run on GitHub. Commit and push the Hugging Face submodule first, then record its commit in the parent repository. This keeps CI's deployment-copy check aligned with the canonical source.

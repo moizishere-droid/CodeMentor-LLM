@@ -1,7 +1,7 @@
 # Phase 10 — LoRA Adapter Configuration
 
 ## Goal
-Apply LoRA adapter to quantized meta-llama/Meta-Llama-3-8B-Instruct
+Apply LoRA adapter to quantized meta-llama/Llama-3.2-3B-Instruct
 for parameter efficient fine-tuning.
 
 ## LoRA Config
@@ -28,7 +28,7 @@ for parameter efficient fine-tuning.
 - r=16 — good balance between capacity and efficiency
 - alpha=32 — scaling factor = alpha/r = 2.0
 - Higher alpha = stronger LoRA influence on model output
-- r=16 is standard for 3B models on T4 GPU
+- r=16 is a practical capacity and memory compromise in this project; no rank sweep establishes it as optimal.
 
 ## Checkpoint Test
 - adapter_model.safetensors — LoRA adapter weights

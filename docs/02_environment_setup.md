@@ -1,56 +1,7 @@
-# Phase 02 — Environment & Hardware Setup
+# Environment setup
 
-## System Configuration
-- OS: Windows 11
-- Python Version: 3.11.9
-- Virtual Environment: venv
+Use Python 3.11.9. The root `.python-version` contains only that version. Local app checks need `backend/requirements-dev.txt` plus `frontend/requirements.txt`; they do not require model weights, CUDA, torch or bitsandbytes. The Streamlit version is 1.45.1.
 
-## Project Structure
-- Backend: backend/
-- Frontend: frontend/
-- Notebooks: notebooks/
-- Data: data/
-- Docs: docs/
+GPU experiments additionally use the pinned training dependencies in `backend/requirements.txt`. The original training ran on Colab T4, where 5,000 examples and three SFT epochs were practical resource limits. The quantized compute type now selects BF16 only when the GPU reports support; otherwise it uses FP16.
 
-## Dependencies
-
-### Backend (backend/requirements.txt)
-- torch==2.6.0
-- transformers==4.49.0
-- peft==0.14.0
-- trl==0.15.2
-- bitsandbytes==0.45.3
-- accelerate==1.5.1
-- datasets==3.3.2
-- evaluate==0.4.2
-- huggingface-hub==0.29.3
-- safetensors==0.5.3
-- rouge-score==0.1.2
-- bert-score==0.3.13
-- wandb
-- fastapi
-- uvicorn
-- pydantic
-- sqlalchemy
-- python-dotenv
-- numpy==1.26.4
-- pandas==2.2.3
-- matplotlib==3.10.1
-
-### Frontend (frontend/requirements.txt)
-- streamlit==1.35.0
-- requests==2.32.0
-- python-dotenv==1.0.1
-
-## Configuration Files
-- backend/src/config.yaml — all model, training, inference configs
-- .env — environment variables (gitignored)
-
-## GPU Training
-- Local machine: no GPU — used for non-GPU phases only
-- Google Colab: T4 — used for training phases (9–16)
-
-## Notes
-- bitsandbytes requires Colab for GPU quantization
-- All GPU phases will be run on Google Colab
-- Local VS Code used for data, API, frontend, testing phases
+`backend/src/config.py` is the current training configuration. `backend/src/settings.py` supplies inference defaults without importing the GPU stack. The obsolete YAML configuration has been removed.

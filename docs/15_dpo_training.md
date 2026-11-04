@@ -1,39 +1,9 @@
-# Phase 15 — Stage 2: DPO Training with LoRA Adapter
+# DPO training
 
-## Goal
-Align fine-tuned Llama-3.2-3B-Instruct using Direct
-Preference Optimization (DPO) on preference dataset.
+The completed experiment used 200 preference pairs, one epoch, beta 0.1, learning rate 5e-5, batch size 4 and accumulation 4. These choices limited the workload on Colab T4. They were not selected through a controlled hyperparameter search. The previously recorded loss 0.0056 does not by itself demonstrate better coding ability.
 
-## Training Config
-- Base model  : meta-llama/Llama-3.2-3B-Instruct
-- SFT adapter : Abdulmoiz123/codementor-llm-sft
-- Dataset     : Abdulmoiz123/codementor-llm-preference
-- Beta        : 0.1
-- Epochs      : 1
-- LR          : 5e-5
-- Batch size  : 4
-- Samples     : 200
-- Optimizer   : paged_adamw_32bit
-- Scheduler   : cosine
+The corrected source prepares the quantized base for training, loads the SFT adapter as the trainable policy and loads a second frozen SFT copy named reference. DPOConfig explicitly selects those two adapters. This makes the reference the SFT model rather than the adapter-disabled base model. Only the policy adapter is exported.
 
-## Training Results
-- Training loss : 0.0056
-- Steps         : 12
-- Training time : ~1.5 minutes
+This follows the multiple-adapter approach in the [TRL 0.15.2 DPO documentation](https://huggingface.co/docs/trl/v0.15.2/dpo_trainer). The new GPU setup has contract tests using recording doubles but has not been trained on a GPU in this review. Review the original identity-labelled preference data before a future training run.
 
-## Key Decisions
-- Beta=0.1 — standard DPO beta value
-- 1 epoch — DPO overfits quickly
-- 200 pairs — limited by T4 GPU time
-- Low loss (0.0056) — model learned preference quickly
-
-## W&B Run
-- Project : codementor-llm
-- Run     : dpo-llama3-3b
-- URL     : https://wandb.ai/abdulmoiz2004-2-institution-of-engineering-and-technology/codementor-llm/runs/pjp882g7
-
-## Model Storage
-- HuggingFace Hub: Abdulmoiz123/codementor-llm-dpo
-
-## Source File
-- backend/src/train_dpo.py
+The current DPO loader converts validated string pairs into system/user/assistant conversations. TRL applies the tokenizer chat template, matching the SFT prompt structure. Invalid or identical pairs fail validation. All 200 saved local pairs pass this structural check; their preference quality still needs review.

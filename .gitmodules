@@ -1,0 +1,3 @@
+[submodule "hf-combined"]
+	path = hf-combined
+	url = https://huggingface.co/spaces/Abdulmoiz123/codementor-llm-combined

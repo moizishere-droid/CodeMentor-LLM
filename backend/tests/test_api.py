@@ -120,3 +120,9 @@ def test_generate_endpoint_max_tokens_limit():
         }
     )
     assert response.status_code == 422
+
+def test_generate_whitespace_prompt_is_rejected():
+    with patch("api.routes.generate_response") as generate:
+        response = client.post("/generate", json={"prompt": "   "})
+    assert response.status_code == 422
+    generate.assert_not_called()

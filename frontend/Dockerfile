@@ -15,10 +15,11 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy frontend code
-COPY . .
+COPY app.py .
+COPY ui ./ui
 
 # Expose port
-EXPOSE 7860
+EXPOSE 7861
 
 # Run Streamlit
-CMD ["streamlit", "run", "app.py", "--server.port=7860", "--server.address=0.0.0.0"]
+CMD ["streamlit", "run", "app.py", "--server.port=7861", "--server.address=0.0.0.0"]

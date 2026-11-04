@@ -39,5 +39,6 @@
             "f1": 0.8490617871284485
         }
     },
-    "conclusion": "DPO improves ROUGE-2 and ROUGE-L over SFT. Both SFT and DPO significantly better than base model."
+    "conclusion": "In the recorded 50-example run, DPO has the highest ROUGE-2 and ROUGE-L while SFT has the highest BERTScore F1. Statistical significance and code correctness were not established.",
+    "review_status": "Historical GPU results retained; not rerun after the code review."
 }

@@ -25,9 +25,6 @@ from api.schemas import GenerateRequest, GenerateResponse, HealthResponse, LogsR
 from api.database import get_db, log_inference, InferenceLog, SessionLocal
 from api.model_loader import generate_response, stream_generate_response
 
-#from api.model_loader_prod import get_model, get_tokenizer --> for production, we load the model at startup and keep it in memory, so we don't need to get it for each request. Instead, we will directly call the generate_response function which uses the loaded model.
-#from src.inference import generate_response --> for production, we will directly call the generate_response function from model_loader_prod which uses the loaded model, so we don't need to import it here. Instead, we will import it in main.py based on the environment variable.
-
 router = APIRouter() # Create a router for API endpoints, allows us to organize routes and include them in the main app.
 
 
@@ -51,23 +48,7 @@ def generate(request: GenerateRequest, db: Session = Depends(get_db), user: User
     Returns:
         GenerateResponse with response, latency_ms, success
     """
- 
-    # enable this for production when we load the model at startup and keep it in memory, so we don't need to get it for each request.
-    # Instead, we will directly call the generate_response function which uses the loaded model.
-    '''
-    # Get model and tokenizer
-    model = get_model()
-    tokenizer = get_tokenizer()
 
-    # Generate response
-    result = generate_response(
-        model=model,
-        tokenizer=tokenizer,
-        prompt=request.prompt,
-        max_new_tokens=request.max_new_tokens,
-    )
-    '''
-    
     result = generate_response(
     prompt=request.prompt,
     max_new_tokens=request.max_new_tokens,
@@ -97,6 +78,7 @@ def generate_stream(request: GenerateRequest, user: User = Depends(current_user)
         started_at = time.time()
         chunks = []
         db = SessionLocal()
+        owner_id = user.id
         try:
             for text_chunk in stream_generate_response(
                 prompt=request.prompt,
@@ -108,7 +90,7 @@ def generate_stream(request: GenerateRequest, user: User = Depends(current_user)
             full_response = "".join(chunks)
             log_inference(
                 db=db,
-                user_id=user.id,
+                user_id=owner_id,
                 prompt=request.prompt,
                 response=full_response,
                 latency_ms=(time.time() - started_at) * 1000,
@@ -118,7 +100,7 @@ def generate_stream(request: GenerateRequest, user: User = Depends(current_user)
         except Exception as exc:
             log_inference(
                 db=db,
-                user_id=user.id,
+                user_id=owner_id,
                 prompt=request.prompt,
                 response=f"Error: {exc}",
                 latency_ms=(time.time() - started_at) * 1000,

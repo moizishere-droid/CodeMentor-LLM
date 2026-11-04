@@ -1,0 +1,4 @@
+-r requirements-api.txt
+pytest
+httpx
+pandas>=2,<3

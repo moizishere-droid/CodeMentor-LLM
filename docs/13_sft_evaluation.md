@@ -37,19 +37,20 @@ Compare base model vs SFT model using ROUGE and BERTScore.
 - Hallucinating outputs on complex tasks
 - Base model better for explanations (Q7, Q8)
 
-### Root Cause of Issues
+### Hypotheses to investigate
 - Only 5K training samples — not enough for complex tasks
 - Needs repetition_penalty in inference config
-- More data or epochs would fix repetition issues
+- Reviewed data and controlled decoding/training experiments may help; more epochs can also overfit
 
 ## Key Findings
-- ROUGE-L improved by +0.05 — significant for coding dataset
-- BERTScore nearly identical — semantic understanding unchanged
+- ROUGE-L improved by +0.05 — an observed improvement in this run; significance was not tested
+- BERTScore nearly identical — a small observed similarity difference; semantic understanding is not directly measured
 - SFT model better for simple coding tasks
-- DPO alignment in Phase 15 will improve response quality
+- DPO in Phase 15 tests preference optimization; improved code correctness is not guaranteed
 
 ## Results Storage
 - data/results/sft_evaluation_results.json
 
 ## Source File
 - backend/src/evaluate.py
+This two-way 50-example run is historical and separate from the three-way comparison. The corrected evaluation implementation has not been rerun on GPU weights.

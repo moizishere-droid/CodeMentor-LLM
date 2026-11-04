@@ -4,7 +4,6 @@ Cleans and filters the formatted dataset before training.
 """
 
 import pandas as pd
-from datasets import Dataset
 
 
 def remove_duplicates(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
@@ -35,7 +34,7 @@ def remove_nulls(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     
     original_count = len(df)
     df_clean = df.dropna(subset=["text"])
-    df_clean = df_clean[df_clean["text"] != ""]
+    df_clean = df_clean[df_clean["text"].map(lambda value: isinstance(value, str) and bool(value.strip())).astype(bool)]
     removed = original_count - len(df_clean)
     return df_clean, removed
 
@@ -54,6 +53,9 @@ def filter_by_token_length(df: pd.DataFrame,tokenizer,min_tokens: int = 10,
         tuple of filtered DataFrame and count of removed rows
     """
     
+    if not 0 <= min_tokens <= max_tokens:
+        raise ValueError("Invalid token length bounds")
+    df = df.copy()
     original_count = len(df)
     df["token_length"] = df["text"].apply(
         lambda x: len(tokenizer(x)["input_ids"])
@@ -95,6 +97,7 @@ def filter_low_quality(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
         tuple of filtered DataFrame and count of removed rows
     """
 
+    df = df.copy()
     original_count = len(df)
     df["is_low_quality"] = df["text"].apply(is_low_quality)
     df_filtered = df[df["is_low_quality"] == False].drop(
@@ -140,7 +143,7 @@ def clean_dataset(df: pd.DataFrame, tokenizer) -> tuple[pd.DataFrame, dict]:
 
     # Summary
     cleaning_log["total_removed"] = cleaning_log["original"] - len(df)
-    cleaning_log["retention_rate"] = len(df) / cleaning_log["original"] * 100
+    cleaning_log["retention_rate"] = len(df) / cleaning_log["original"] * 100 if cleaning_log["original"] else 0.0
 
     return df, cleaning_log
 

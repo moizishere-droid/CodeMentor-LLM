@@ -189,6 +189,10 @@ model = CodeMentorModel()
 @app.function(image=image)
 @modal.fastapi_endpoint(method="POST")
 def generate_endpoint(item: dict) -> dict:
+    from fastapi import HTTPException
+    prompt = item.get("prompt", "")
+    if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 2048:
+        raise HTTPException(status_code=422, detail="Prompt must contain 1 to 2048 characters and cannot be blank")
     # Match the existing FastAPI schema's 1024-token maximum for longer answers.
     try:
         requested_tokens = int(item.get("max_new_tokens", 512))

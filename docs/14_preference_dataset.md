@@ -1,45 +1,9 @@
-# Phase 14 — Preference Dataset Construction
+# Preference dataset construction
 
-## Goal
-Build preference dataset for DPO training.
-Chosen = SFT model response
-Rejected = Base model response
+The saved experiment contains 200 string-valued prompt/chosen/rejected pairs from the training split. Its original rule marked SFT responses as chosen and base responses as rejected. That is a model-identity heuristic, not an independent assessment of correctness, and may teach style preferences or reinforce errors.
 
-## Dataset Construction Method
-- Source: Abdulmoiz123/codementor-llm-splits (train split)
-- Samples used: 200
-- For each sample:
-  - Enable SFT adapter → generate chosen response
-  - Disable SFT adapter → generate base response
-  - Format as prompt/chosen/rejected pair
+The current builder generates two candidates, extracts response text from the inference result dictionary, skips failures/empty/identical answers and restores the adapter after base generation. It requires a reviewer callback to rank the candidates or abstain. The reviewer can prefer either model. Future preference data should use explicit criteria: correctness, passing task tests, completeness and explanation quality. Generated code must be checked in an isolated environment.
 
-## Generation Config
-- max_new_tokens : 128
-- temperature    : 0.7
-- top_p          : 0.9
-- repetition_penalty: 1.3
+The existing 200 pairs were retained as experiment evidence, not silently relabelled. No new reviewed dataset or model weights were produced. Training from these original pairs remains an exploratory experiment with weak labels.
 
-## Dataset Format
-```json
-{
-  "prompt": "instruction text",
-  "chosen": "SFT model response",
-  "rejected": "base model response"
-}
-```
-
-## Observations
-- SFT responses: concise, direct code, less explanation
-- Base responses: verbose, well structured, better explanations
-- DPO will learn style differences and improve quality
-
-## Dataset Storage
-- HuggingFace Hub: Abdulmoiz123/codementor-llm-preference
-- Local: data/processed/preference_dataset.jsonl
-- Total pairs: 200
-
-## Key Decisions
-- 200 pairs due to T4 GPU time constraints
-- Industry standard is 1K-10K pairs
-- 200 pairs sufficient for portfolio demonstration
-- max_new_tokens=128 to speed up generation
+The current DPO loader converts validated string pairs into system/user/assistant conversations. TRL applies the tokenizer chat template, matching the SFT prompt structure. Invalid or identical pairs fail validation. All 200 saved local pairs pass this structural check; their preference quality still needs review.

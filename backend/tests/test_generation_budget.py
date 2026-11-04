@@ -51,3 +51,13 @@ def test_streaming_endpoint_passes_larger_budget_to_model(endpoint):
     stream.assert_called_once_with("Write a linked list", 1024)
     assert '"token": "Complete output"' in events[0]
     assert events[-1] == "data: [DONE]\n\n"
+
+
+@pytest.mark.parametrize("prompt", ["", "  ", None, ["wrong"], "x" * 2049])
+def test_invalid_prompt_never_reaches_gpu(endpoint, prompt):
+    from fastapi import HTTPException
+    generate_endpoint, generate = endpoint
+    with pytest.raises(HTTPException) as exc:
+        generate_endpoint({"prompt": prompt})
+    assert exc.value.status_code == 422
+    generate.assert_not_called()
