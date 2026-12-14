@@ -1,56 +1,60 @@
-# Phase 11 — Stage 1: SFT Training with SFTTrainer
+# Phase 11 · SFT
 
-## Goal
-Fine-tune meta-llama/Llama-3.2-3B-Instruct on CodeAlpaca-20K
-dataset using QLoRA + SFTTrainer for coding Q&A task.
+**Project** CodeMentor-LLM · **Author** Abdul Moiz
 
-## Training Config
-- Model             : meta-llama/Llama-3.2-3B-Instruct
-- Dataset           : Abdulmoiz123/codementor-llm-splits
-- Train samples     : 5,000 (reduced from 15,219 due to T4 constraints)
-- Current source validation subset: 500 (seeded selection)
-- Epochs            : 3
-- Batch size        : 4
-- Gradient accum    : 4
-- Effective batch   : 16
-- Learning rate     : 2e-4
-- Warmup ratio      : 0.05
-- Optimizer         : paged_adamw_32bit
-- LR Scheduler      : cosine
-- Max seq length    : 2048
-- Quantization      : QLoRA 4-bit NF4
-- LoRA rank         : 16
-- LoRA alpha        : 32
+**Phase status:** Training and checkpoint comparison complete; epoch 2 is the strongest evaluated SFT checkpoint.
 
-## Recorded training results before the code review
-| Epoch | Train Loss | Val Loss |
-|-------|------------|----------|
-| 1     | 0.5079     | 0.5381   |
-| 2     | 0.4660     | 0.5340   |
-| 3     | completed  | —        |
+## 1. Objective and tools
 
-## Key Observations
-- Loss decreasing consistently — model is learning
-- No overfitting — val loss closely follows train loss
-- Training time: 1h 54min on free T4 GPU
-- Adapter size: 36.7MB — very lightweight
+Train the original base using assistant-only labels and genuine EOT supervision.
 
-## Limitations
-- Trained on 5K samples due to free T4 GPU constraints
-- Full dataset (15,219 samples) would improve performance
-- 3 epochs sufficient for this dataset size
+The current trainer starts from the pinned original Llama base. Assistant-only cross-entropy supervises answer tokens and actual EOT, masks the prompt and masks pad positions by attention/position rather than token identity. The collator audit found 24/24 genuine EOTs masked by the tested previous collator. This is the technical reason for correcting training. Use the quality-checked split and up to three epochs; retain checkpoint every epoch. GPU preflight is required before full training. Current outcome: batch four OOM; batch two, accumulation eight, passed the preflight at 12.16 GiB peak reserved with all 15,219 assistant EOTs supervised. Full three-epoch training completed successfully. No final model has yet been selected.
 
-## Model Storage
-- HuggingFace Hub: Abdulmoiz123/codementor-llm-sft
-- Adapter: adapter_model.safetensors (36.7MB)
-- Config: adapter_config.json
-- Tokenizer: tokenizer.json
+Evidence: `docs/11_sft_training.md`, `data/results/generation_diagnostics.json`.
 
-## Experiment Tracking
-- Platform: Weights & Biases
-- Project: codementor-llm
-- Run: sft-llama3.2-3b-codealapaca
+## 2. Training architecture and configuration
+Use Llama 3.2 3B Instruct, QLoRA NF4 double quantization, BF16 compute, LoRA rank 16/alpha 32/dropout 0.05 with q/k/v/o projections. Supervise assistant completion and genuine EOT, mask system/user prompt and padding by position. Re-render via pinned chat template. Use gradient checkpointing, paged AdamW, learning rate 2e-4, cosine scheduler, 5% warmup and seed 42. Select checkpoint with validation and functional evidence. Use 3 epochs initially, keep checkpoints per epoch in Modal Volume.
 
-## Source File
-- backend/src/train_sft.py
-The 5,000-example cap and three epochs reflect Colab T4 memory and runtime limits, including out-of-memory failures with the larger workload. The current source shuffles with seed 42 before selecting up to 5,000 training and 500 validation examples. Changing that subset does not change existing model weights; a future GPU run would be a new experiment.
+## 3. Run training
+Start full training after verified preflight:
+
+```powershell
+& .\.venv\Scripts\python.exe -m modal run backend/src/train_sft.py --no-preflight --batch-size 2 --epochs 3
+```
+
+Use --resume with the same batch size and data hash if interrupted after checkpoint. Full training uses dynamic padding. No production weights uploaded or deployed. Local parsing, label-preservation contract, split audit and CLI checks passed. Functional evaluation must justify DPO. Evidence: `backend/src/train_sft.py`; `data/results/sft_preflight.json` and `data/results/sft_training_results.json` contain the measured results.
+
+## 4. Key values and verification
+
+| Setting / measure | Verified value or planned target |
+| --- | --- |
+| Train examples | 15,219 |
+| Validation examples | 1,902 |
+| Epochs | 3 completed (reported epoch 2.9976) |
+| Learning rate | 2e-4 |
+| Batch / accumulation | 2 / 8 |
+| Effective batch | 16 |
+| Precision | BF16 |
+| Scheduler / warmup | cosine / 5% |
+| Optimizer | paged_adamw_32bit |
+| Sequence ceiling | 2,048 |
+| Optimizer updates | 2,853 |
+| Average training loss | 0.4954 |
+| Training duration | 10,370.99 s (2 h 52 m 51 s) |
+| Training samples / second | 4.402 |
+| Peak reserved / allocated GPU memory | 8.66 / 7.93 GiB |
+| Best validation loss | 0.5491 (epoch 2) |
+| Functional metrics (epoch 2) | 23/50 HumanEval (46%); 10/10 debugging; 0/60 token caps |
+
+## 5. Decision rationale
+
+| Decision | Implementation reason and evidence |
+| --- | --- |
+| Assistant-only cross-entropy | Learn answer generation, not user prompt copying; label mask -100 for prefix/padding. |
+| EOT supervision | 24/24 genuine EOT labels were masked in diagnosis; preserve real final token. |
+| Three epochs with checkpoints | Evaluate each epoch; more epochs may overfit and are not automatically better. |
+| LR 2e-4, cosine, 5% warmup | Practical LoRA starting point; not a hyperparameter search result. |
+
+## 6. Saved outputs
+
+`backend/src/train_sft.py`, `data/results/sft_preflight.json`, `data/results/sft_training_results.json`.

@@ -1,45 +1,74 @@
 # CodeMentor LLM
 
-A coding-assistant demonstration built around Llama-3.2-3B-Instruct, QLoRA supervised fine-tuning (SFT), and a small Direct Preference Optimization (DPO) experiment. The app provides accounts, streamed answers and private searchable history.
+A coding-assistant demonstration using Llama 3.2 3B Instruct, QLoRA SFT, preference optimization and an authenticated streamed web application.
 
-## Current architecture
+## Project workflow
 
-Browser -> Streamlit and FastAPI in the combined Hugging Face Space -> Modal A10G inference -> merged model on Hugging Face Hub. SQLite stores accounts, expiring sessions and per-user response history. `backend/api` and `frontend` are the canonical app source; `hf-combined` is the synchronized deployment package and a Git submodule.
+CodeAlpaca data -> verified splits -> assistant-only QLoRA SFT -> checkpoint selection -> executable-test-based preference construction -> DPO -> BF16 merge -> NF4 GPU inference -> authenticated web application.
+
+| Stage | Result |
+| --- | --- |
+| Source / splits | 20,022 raw; 19,024 cleaned; 15,219 train / 1,902 validation / 1,903 test |
+| SFT | Three epochs on Modal A10G; epoch 2 selected, validation loss 0.5491 |
+| DPO | 166 verified preference pairs; 133 train / 33 validation; one configured epoch |
+| DPO validation | 0.2327 loss, 32/33 preference accuracy (not coding accuracy) |
+| BF16 merge | 6.44 GB, 3/3 top-token agreement on limited probes |
+| Production | NF4 merged model, generalized language-independent prompt |
+
+### Functional comparison
+
+| Approach | Original HumanEval (50) | Fresh HumanEval (30) | Original debugging (10) |
+| --- | ---: | ---: | ---: |
+| Base | 54% | 50% | 10/10 |
+| Prompt-only | 58% | 50% | 9/10 |
+| SFT epoch 2 | 46% | 43.3% | 10/10 |
+| DPO | 48% | 43.3% | 10/10 |
+
+The merged NF4 model with the generalized prompt achieved 11/30 HumanEval, 10/10 debugging, 6/6 source-language-to-Python translations and 4/4 JavaScript smoke tests. It does not beat prompt-only on HumanEval. The aim is a transparent portfolio demonstration of training, evaluation and deployment, not universal language support or state-of-the-art performance.
+
+### Live Modal verification
+
+| Metric | Measured |
+| --- | ---: |
+| Successful sequential warm requests | 10/10 |
+| Functional debugging | 10/10 |
+| Mean full response | 2.94 s |
+| Median full response | 2.72 s |
+| Mean first streamed text | 1.80 s |
+| Under 4 s | 9/10 |
+| Initial request | 51.56 s |
+
+The initial request may include startup; container identity was not measured. See numbered reports in `docs/` and actual JSON results in `data/results/`.
+
+## Architecture
+
+Browser -> Streamlit -> authenticated FastAPI -> Modal A10G -> merged NF4 weights from Hugging Face. SQLite stores accounts, expiring sessions and private conversation history. The workspace supports sequential follow-ups, grouped request logs, and resuming earlier chats. Recent model context is capped at four successful pairs and 6,000 characters. `backend/api` and `frontend` are canonical app source; `hf-combined` is the synchronized Space package.
 
 - App: https://huggingface.co/spaces/Abdulmoiz123/codementor-llm-combined
-- Model: https://huggingface.co/Abdulmoiz123/codementor-llm-merged
-- Base model: meta-llama/Llama-3.2-3B-Instruct
+- SFT: https://huggingface.co/Abdulmoiz123/codementor-llm-sft
+- DPO: https://huggingface.co/Abdulmoiz123/codementor-llm-dpo
+- Merged: https://huggingface.co/Abdulmoiz123/codementor-llm-merged
+- Base: https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct
 
-## What was actually trained
+The production serving code pins the verified merged model revision. Live frontend code-block formatting, contextual follow-ups, grouped history and chat resumption were verified after the Space update; 92 local regression tests passed. Training, evaluation and publication commands are documented phase by phase.
 
-The primary dataset has 20,022 records; cleaning retained 19,024. Saved splits contain 15,219 training, 1,902 validation and 1,903 test records. SFT used 5,000 training examples for three epochs because of Colab T4 memory and runtime limits. DPO used 200 preference pairs for one epoch. The current SFT source samples 500 validation examples. These are practical resource choices, not proven optimal settings.
+## Dependency setup
 
-The existing 50-example three-way comparison records ROUGE-L of 0.1807 / 0.2004 / 0.2077 and BERTScore F1 of 0.8385 / 0.8504 / 0.8491 for base / SFT / DPO. These are historical similarity scores, not code correctness percentages or fresh evaluation of this review. The original preference labels were assigned by model identity and need independent review before strong quality claims.
+- `requirements.txt`: shared CPU application runtime (FastAPI and Streamlit).
+- `requirements-dev.txt`: runtime, tests, static checks and Modal CLI.
+- `requirements-ml.txt`: optional local ML and notebook dependencies.
+- `hf-combined/requirements.txt`: independent Space runtime, synchronized with the root manifest.
 
-## Workflow
-
-Experiment and check changes in notebooks, export the verified implementation to source, then document it. `notebooks/25_project_improvements.ipynb` records the CPU verification and source export. Phase notebooks contain the current implementations. GPU training was not rerun during the code review. The deployed weights remain unchanged.
-
-## Local setup in PowerShell
+## Local application setup
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r backend/requirements-dev.txt -r frontend/requirements.txt
+python -m pip install -r requirements-dev.txt
 Copy-Item .env.example .env
 python -m pytest backend/tests frontend/tests/test_workspace.py -q
 ```
 
-From a terminal in `backend`, run `python -m uvicorn api.main:app --port 8000`. From another terminal in `frontend`, run `python -m streamlit run app.py --server.port 8501`. Both app directories read the root `.env`. Use `docker compose up --build` for the container setup.
+From backend run `python -m uvicorn api.main:app --port 8000`; from frontend run `python -m streamlit run app.py --server.port 8501`. Docker Compose also supports the local app. Use durable SQLite-compatible storage for hosted persistence. Never commit credentials or account databases.
 
-For GPU experiments, install `backend/requirements.txt` in the GPU environment. From `backend`, use `python -m src.train_sft`, `python -m src.train_dpo`, `python -m src.evaluate` and `python -m src.merge_model`. Training and merging can publish artifacts. They are not needed for an app-only update.
-
-## Configuration and deployment
-
-`backend/src/config.py` is the training configuration; `backend/src/settings.py` holds lightweight inference defaults. `.env.example` lists app settings. The API uses Modal; the incomplete local-model API implementation has been removed. The combined Space exposes Streamlit on port 7860 and keeps FastAPI on internal port 8000.
-
-Use `docs/24_deployment.md` for publication commands and `docs/25_review.md` for changes, verification and remaining limitations. Durable SQLite-compatible storage is necessary to retain Space accounts and history across rebuilds. Never publish `.env` or an account database.
-
-## Data attribution and model terms
-
-The primary dataset is [sahil2801/CodeAlpaca-20k](https://huggingface.co/datasets/sahil2801/CodeAlpaca-20k), whose card lists CC BY 4.0. Its data and the Llama model have their own terms; they are not relicensed by this repository. The Python instructions dataset was downloaded as a backup and was not part of the recorded SFT training data. No standalone project code license file is supplied.
+Dataset: [sahil2801/CodeAlpaca-20k](https://huggingface.co/datasets/sahil2801/CodeAlpaca-20k), CC BY 4.0 as listed on the card. The Llama model has its own terms.

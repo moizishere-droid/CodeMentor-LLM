@@ -1,6 +1,7 @@
 """Presentation helpers shared by the workspace and request log views."""
 
 from html import escape
+import re
 from pathlib import Path
 
 import streamlit as st
@@ -23,10 +24,7 @@ def render_shell(*, show_navigation: bool = True) -> str:
         if isinstance(event, dict) and event != st.session_state.get("last_header_event"):
             st.session_state.last_header_event = event
             if event.get("page") == "home":
-                # Reset only the current view; saved SQLite history remains intact.
-                for key in ("answer", "has_asked", "response_error", "active_request",
-                            "prompt", "draft", "submitted_question"):
-                    st.session_state.pop(key, None)
+                # Only the explicit New Chat action resets the current conversation.
                 st.session_state.page = "workspace"
             elif event.get("page") in ("workspace", "logs", "logout"):
                 if event["page"] == "logs" and st.session_state.page != "logs":
@@ -61,3 +59,27 @@ def render_heading(eyebrow: str, title: str, description: str, *, wide: bool = F
         f"<h1>{escape(title)}</h1><p>{escape(description)}</p></div>",
         unsafe_allow_html=True,
     )
+
+def format_answer_markdown(answer: str) -> str:
+    """Preserve unfenced code in Markdown without mutating the stored model answer."""
+    if not answer.strip() or "```" in answer or "~~~" in answer:
+        return answer
+    first=answer.lstrip().splitlines()[0]
+    # Detect only strong code-prefix signals, including partial streamed Python
+    # declarations. Do not wrap natural-language answers or existing code fences.
+    python=re.match(r"^(?:async\s+def\s+\w+|def\s+\w+|class\s+\w+|from\s+[\w.]+\s+import\s+|import\s+[\w.]+)(?:[ (:.,]|$)",first)
+    if python and (first.startswith(("def ","async def ","from ","import ")) or ":" in first):
+        language="python"
+    elif re.match(r"^(?:function\s+\w+\s*\(|(?:const|let|var)\s+\w+\s*=|class\s+\w+(?:\s+extends\s+\w+)?\s*\{)",first):
+        language="javascript"
+    elif re.match(r'^(?:#include\s+[<"]|using\s+namespace\s+)',first):
+        language="cpp"
+    elif re.match(r"^(?:public|private|protected)\s+(?:static\s+)?(?:class\s+\w+|[\w<>\[\]]+\s+\w+\s*\()",first):
+        language="java"
+    elif re.match(r"^<\?php(?:\s|$)",first):
+        language="php"
+    elif re.match(r"^(?:SELECT\s+|WITH\s+\w+\s+AS\s*\(|INSERT\s+INTO\s+|UPDATE\s+\w+\s+SET\s+|DELETE\s+FROM\s+)",first,re.IGNORECASE):
+        language="sql"
+    else:
+        return answer
+    return f"### Solution\n\n```{language}\n{answer.rstrip()}\n```"

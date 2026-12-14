@@ -1,53 +1,52 @@
-# Phase 16 — DPO Evaluation & Full Comparison
+# Phase 16 · DPO functional evaluation
 
-## Goal
-Three-way comparison of Base, SFT, and DPO models
-on test split using ROUGE and BERTScore metrics.
+**Project** CodeMentor-LLM · **Author** Abdul Moiz
 
-## Evaluation Config
-- Base  : meta-llama/Llama-3.2-3B-Instruct
-- SFT   : Abdulmoiz123/codementor-llm-sft
-- DPO   : Abdulmoiz123/codementor-llm-dpo
-- Test samples: 50
+**Phase status:** Functional evaluation completed; DPO selected for the fine-tuning portfolio deployment.
 
-## ROUGE Scores
-| Metric  | Base   | SFT    | DPO    |
-|---------|--------|--------|--------|
-| ROUGE-1 | 0.2408 | 0.2639 | 0.2542 |
-| ROUGE-2 | 0.0897 | 0.1017 | 0.1090 |
-| ROUGE-L | 0.1807 | 0.2004 | 0.2077 |
+## 1. Objective and tools
 
-## BERTScore
-| Metric    | Base   | SFT    | DPO    |
-|-----------|--------|--------|--------|
-| Precision | 0.8132 | 0.8218 | 0.8208 |
-| Recall    | 0.8664 | 0.8825 | 0.8808 |
-| F1        | 0.8385 | 0.8504 | 0.8491 |
+Compare all candidates on common functional tasks and select the best supported approach.
 
-## Qualitative Analysis
+Compare DPO, SFT, Base and prompt-only with equal test tasks and inference budget. Use Pass@1, debugging accuracy, termination, syntax errors, output lengths and hosted latency. Select the strongest verified candidate. DPO is useful only if it contributes measurable improvement or a justified preference trade-off. New DPO outcomes pending.
 
-### DPO Improvements over SFT
-- Cleaner code structure
-- Better function definitions
-- More logical code flow
-- Less repetitive output
+## 2. Key values and verification
 
-### DPO Weaknesses
-- Still cuts off mid-code
-- Syntax errors present
-- 200 preference pairs too small for major quality jump
+| Setting / measure | Verified value or planned target |
+| --- | --- |
+| Base diagnostic | 27/50 (54%); 10/10 debug |
+| Prompt-only diagnostic | 29/50 (58%); 9/10 debug |
+| SFT epoch 2 | 23/50 (46%); 10/10 debug |
+| DPO preference accuracy | 32/33 (96.97%); not Pass@1 |
+| Final candidate | DPO: 48% original, 43.3% fresh; prompt-only remains stronger |
 
-### Overall Ranking
-- Simple tasks  : DPO ≈ SFT > Base
-- Complex tasks : Base > DPO ≈ SFT
-- Code structure: DPO > SFT > Base
+## 3. Decision rationale
 
-## Key Findings
-- DPO best on ROUGE-2 and ROUGE-L — better sequence alignment
-- BERTScore F1 — SFT slightly better than DPO
-- Both have higher observed similarity scores than base in this 50-example run; statistical significance and code correctness were not established
-- More independently reviewed pairs are a candidate experiment; improvement is not guaranteed
+| Decision | Implementation reason and evidence |
+| --- | --- |
+| Evaluate all four approaches | Baseline 54%, prompt-only 58%, diagnostic SFT 32%, diagnostic DPO 16%; final rankings unknown. |
+| Use functional and termination metrics | Prefer correctness and complete code over text overlap. |
+| Retain prompt-only if needed | Do not deploy a worse adapter merely to demonstrate fine-tuning. |
 
-## Results Storage
-- data/results/dpo_evaluation_results.json
-These scores describe the saved run before the code review. The current evaluator uses greedy generation, a seeded shuffled test subset, a test-content hash and saved predictions/references. It has not been rerun with GPU weights. Compare models within the same evaluation run; do not mix this table with the separate two-way SFT evaluation.
+## 4. Evaluation procedure
+
+Evaluate DPO on the original 50 HumanEval and 10 debug tasks, reusing the prior base/prompt-only/SFT scores. Separately sample 30 HumanEval tasks with seed 2026 excluding the original benchmark and diagnostic development tasks, using the pinned dataset revision. Evaluate all four approaches on the fresh subset using greedy generation, 512 tokens and isolated functional assertions. Base uses standard prompt, others optimized prompt; base weights are pinned. Fresh tasks are previously unused by this project, not proof of absence from pretraining. Save incrementally and resume on failure.
+
+```powershell
+.\.venv\Scripts\python.exe -m modal run backend/src/evaluate.py::dpo_evaluation
+```
+
+## 5. Measured results and model selection
+
+| Model | Original HumanEval | Debug | Token caps | Fresh HumanEval | Fresh median tokens |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Base | 27/50 (54%) | 10/10 | 1/60 | 15/30 (50%) | 341.5 |
+| Prompt-only | 29/50 (58%) | 9/10 | 1/60 | 15/30 (50%) | 216.5 |
+| SFT | 23/50 (46%) | 10/10 | 0/60 | 13/30 (43.3%) | 151.5 |
+| DPO | 24/50 (48%) | 10/10 | 0/60 | 13/30 (43.3%) | 136 |
+
+On the fresh subset, base reached the generation cap 4/30 times; the other three never reached it. DPO improves one original HumanEval task over SFT in aggregate and ties on fresh accuracy, with shorter median responses. Small samples do not establish statistical superiority. Prompt-only remains the original coding leader. Select DPO as the portfolio fine-tuned model, transparently acknowledging its accuracy trade-off; not a claim of superiority over base.
+
+## 6. Saved outputs
+
+`data/results/baseline_results.json`, `data/results/dpo_evaluation_results.json`.

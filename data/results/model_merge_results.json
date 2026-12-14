@@ -1,0 +1,45 @@
+{
+  "base_revision": "0cb88a4f764b7a12671c53f0838cd831a0843b95",
+  "adapter": "/experiments/dpo-1b5c1116d9cb/train/final-adapter",
+  "remote_path": "/experiments/dpo-1b5c1116d9cb/train/merged",
+  "precision": "BF16",
+  "parity_checks": [
+    {
+      "prompt": "Write a Python function that returns the sum of a list.",
+      "finite": true,
+      "max_abs_logit_difference": 0.125,
+      "top1_match": true,
+      "cosine": 0.9999877214431763
+    },
+    {
+      "prompt": "Explain why a mutable default argument is risky in Python.",
+      "finite": true,
+      "max_abs_logit_difference": 0.171875,
+      "top1_match": true,
+      "cosine": 0.9998925924301147
+    },
+    {
+      "prompt": "Write a Python function to count vowels in a string.",
+      "finite": true,
+      "max_abs_logit_difference": 0.125,
+      "top1_match": true,
+      "cosine": 0.9999876022338867
+    }
+  ],
+  "files": {
+    "config.json": 928,
+    "generation_config.json": 184,
+    "model-00001-of-00004.safetensors": 1996044496,
+    "model-00002-of-00004.safetensors": 1963054896,
+    "model-00003-of-00004.safetensors": 1963067456,
+    "model-00004-of-00004.safetensors": 503362112,
+    "model.safetensors.index.json": 20919,
+    "special_tokens_map.json": 325,
+    "tokenizer.json": 17209920,
+    "tokenizer_config.json": 54583
+  },
+  "total_bytes": 6442815819,
+  "peak_reserved_gib": 6.205078125,
+  "completed_at": "2026-12-14T04:34:28.711203+00:00",
+  "published": false
+}

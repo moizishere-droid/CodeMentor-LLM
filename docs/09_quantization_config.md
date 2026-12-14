@@ -1,44 +1,43 @@
-# Phase 09 — Quantization Config (QLoRA 4-bit NF4)
+# Phase 09 · Quantization and GPU memory
 
-## Goal
-Load meta-llama/Llama-3.2-3B-Instruct in 4-bit NF4 quantization
-for memory efficient fine-tuning on T4 GPU.
+**Project** CodeMentor-LLM · **Author** Abdul Moiz
 
-## Quantization Config
-- Type             : QLoRA 4-bit NF4
-- Current compute dtype: bfloat16 on supported GPUs, otherwise float16 (including T4)
-- Double quant     : True
-- Library          : bitsandbytes==0.45.3
+**Phase status:** Quantization approach unchanged; GPU batch and memory feasibility updated.
 
-## Memory Results
-- GPU              : Tesla T4
-- Total GPU Memory : 14.56 GB
-- Original model   : ~6.1 GB (full precision)
-- After 4-bit quant: 2.05 GB
-- After k-bit prep : 2.78 GB
-- Memory reduction : 54.4%
-- Free for training: 11.78 GB
+## 1. Objective and tools
 
-## Model Architecture
-- q_proj   : Linear4bit(3072, 3072)
-- k_proj   : Linear4bit(3072, 1024)
-- v_proj   : Linear4bit(3072, 1024)
-- o_proj   : Linear4bit(3072, 3072)
-- gate_proj: Linear4bit(3072, 8192)
-- up_proj  : Linear4bit(3072, 8192)
-- down_proj: Linear4bit(8192, 3072)
+Measure GPU capacity for NF4 QLoRA and choose safe training configuration.
 
-## Target Modules for LoRA
-- q_proj
-- k_proj
-- v_proj
-- o_proj
+Use NF4 four-bit weights, double quantization and BF16 compute on A10G. QLoRA reduces base-weight storage; actual training memory additionally includes activations, gradients and optimizer state. The first worst-case preflight (four examples × 2,048 tokens) failed in backward. The successful memory configuration with microbatch two, accumulation eight, gradient checkpointing and expandable allocator segments passed at 12.16 GiB reserved and 10.97 GiB allocated. Peak memory and successful optimizer updates are acceptance evidence, not inference VRAM.
 
-## Key Decisions
-- NF4 chosen over int4 — better quality for LLMs
-- bfloat16 compute dtype — stable training on T4
-- Double quantization — extra memory saving
-- prepare_model_for_kbit_training() — enables gradient checkpointing
+## 2. Measured A10G capacity
+Batch four and gradient accumulation four (effective batch 16) failed in backward on 13 December. GPU capacity was 22.08 GiB, 2.80 GiB free, requested allocation 3.91 GiB; PyTorch reported 14.27 GiB allocated and 4.70 GiB reserved but unallocated. Reduce microbatch to two with gradient accumulation eight, enable expandable allocator segments and preserve effective batch 16. If needed, use microbatch one and accumulation 16. Two real optimizer updates and validation at worst-case 2,048-token padded length establish capacity. The batch-two preflight completed on 13 December at 19:48 PKT. Peak reserved 12.15625 GiB, allocated 10.9737 GiB, total 22.0793 GiB; two optimizer updates and validation completed. All 15,219 train and 1,902 validation rows are eligible, longest sequences 1,193 and 714 tokens. All train assistant EOT labels were preserved. The preflight train loss 0.5966 and evaluation loss 0.3198 are a small stress sample, not final metrics. Full training subsequently completed at this configuration: peak reserved 8.66 GiB, peak allocated 7.93 GiB, capacity 22.08 GiB.
 
-## Source File
-- backend/src/config.py
+```powershell
+& .\.venv\Scripts\python.exe -m modal run backend/src/train_sft.py --preflight --batch-size 2
+```
+
+## 3. Key values and verification
+
+| Setting / measure | Verified value or planned target |
+| --- | --- |
+| Nominal GPU | A10G 24 GB |
+| Actual total | 22.08 GiB |
+| Microbatch 4 | OOM in backward |
+| Microbatch 2 | Passed |
+| Gradient accumulation | 8 |
+| Effective batch | 16 |
+| Peak allocated / reserved | 10.97 / 12.16 GiB |
+| Optimizer updates | 2 plus validation |
+
+## 4. Decision rationale
+
+| Decision | Implementation reason and evidence |
+| --- | --- |
+| NF4 and double quantization | Reduce frozen base storage; activations still consume GPU memory. |
+| 2 × 8 rather than 4 × 4 | Preserve batch 16; 4 failed in backward, 2 passed with 12.16 GiB reserved. |
+| Dynamic padding | Preflight intentionally stresses 2,048 tokens, actual max train length 1,193. |
+
+## 5. Saved outputs
+
+`backend/src/train_sft.py`, `data/results/sft_preflight.json`.

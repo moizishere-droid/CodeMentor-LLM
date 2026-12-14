@@ -23,11 +23,9 @@ image = (
 )
 
 MERGED_MODEL_ID = "Abdulmoiz123/codementor-llm-merged"
+MERGED_MODEL_REVISION = "3f98b19141b7a5492fd70e3efeb617d822160cb6"
 
-SYSTEM_PROMPT = (
-    "You are a helpful coding assistant. "
-    "Answer coding questions clearly and concisely with working code examples."
-)
+SYSTEM_PROMPT = 'You are a careful software engineer and coding assistant. Identify the requested programming language and preserve exact signatures, APIs, requirements, and behavior. Consider empty inputs, boundary cases, duplicates and errors where relevant. Choose a simple correct algorithm and check it mentally. When asked for code, provide one complete executable solution in the requested language. When translating code, preserve functionality in the requested target language. Return only code when requested; otherwise give concise explanations and relevant examples. If no target language is specified, infer it from the request or ask for clarification when necessary.'
 
 
 @app.cls(
@@ -48,7 +46,7 @@ class CodeMentorModel:
             BitsAndBytesConfig,
         )
 
-        print(f"Loading model {MERGED_MODEL_ID}...")
+        print(f"Loading model {MERGED_MODEL_ID} at revision {MERGED_MODEL_REVISION}...")
 
         try:
             quantization_config = BitsAndBytesConfig(
@@ -57,16 +55,21 @@ class CodeMentorModel:
                 bnb_4bit_compute_dtype=torch.bfloat16,
                 bnb_4bit_use_double_quant=True,
             )
-            self.tokenizer = AutoTokenizer.from_pretrained(MERGED_MODEL_ID)
+            self.tokenizer = AutoTokenizer.from_pretrained(MERGED_MODEL_ID, revision=MERGED_MODEL_REVISION)
             self.tokenizer.pad_token = self.tokenizer.eos_token
 
             self.model = AutoModelForCausalLM.from_pretrained(
                 MERGED_MODEL_ID,
+                revision=MERGED_MODEL_REVISION,
                 quantization_config=quantization_config,
                 device_map="auto",
                 torch_dtype=torch.bfloat16,
             )
             self.model.eval()
+            native_eos = self.model.generation_config.eos_token_id
+            native_eos = native_eos if isinstance(native_eos, list) else [native_eos] if native_eos is not None else []
+            self.eos_ids = sorted(set(native_eos + [self.tokenizer.eos_token_id,
+                self.tokenizer.convert_tokens_to_ids("<|eot_id|>")]))
 
             print("Model loaded successfully")
         except Exception:
@@ -75,7 +78,7 @@ class CodeMentorModel:
             raise
 
     @modal.method()
-    def generate(self, prompt: str, max_new_tokens: int = 512) -> dict:
+    def generate(self, prompt: str, max_new_tokens: int = 512, history=None) -> dict:
         """Generate a response for a coding prompt."""
         import time
         import torch
@@ -90,6 +93,7 @@ class CodeMentorModel:
         try:
             messages = [
                 {"role": "system", "content": SYSTEM_PROMPT},
+                *(history or []),
                 {"role": "user", "content": prompt},
             ]
 
@@ -108,6 +112,7 @@ class CodeMentorModel:
                     do_sample=False,
                     use_cache=True,
                     pad_token_id=self.tokenizer.eos_token_id,
+                    eos_token_id=self.eos_ids,
                 )
 
             latency_ms = (time.time() - start_time) * 1000
@@ -133,7 +138,7 @@ class CodeMentorModel:
             }
 
     @modal.method()
-    def generate_stream(self, prompt: str, max_new_tokens: int = 512):
+    def generate_stream(self, prompt: str, max_new_tokens: int = 512, history=None):
         """Yield generated text as it becomes available."""
         import threading
         import torch
@@ -144,6 +149,7 @@ class CodeMentorModel:
 
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
+            *(history or []),
             {"role": "user", "content": prompt},
         ]
         inputs = self.tokenizer.apply_chat_template(
@@ -168,6 +174,7 @@ class CodeMentorModel:
                         do_sample=False,
                         use_cache=True,
                         pad_token_id=self.tokenizer.eos_token_id,
+                    eos_token_id=self.eos_ids,
                     )
             except Exception as exc:
                 errors.append(exc)
@@ -193,6 +200,12 @@ def generate_endpoint(item: dict) -> dict:
     prompt = item.get("prompt", "")
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 2048:
         raise HTTPException(status_code=422, detail="Prompt must contain 1 to 2048 characters and cannot be blank")
+    history=item.get("history", [])
+    if not isinstance(history,list) or len(history)>8 or len(history)%2 or any(
+        not isinstance(x,dict) or x.get("role")!=("user" if i%2==0 else "assistant")
+        or not isinstance(x.get("content"),str) for i,x in enumerate(history)
+    ) or sum(len(x["content"]) for x in history)>6000:
+        raise HTTPException(status_code=422,detail="Invalid conversation history")
     # Match the existing FastAPI schema's 1024-token maximum for longer answers.
     try:
         requested_tokens = int(item.get("max_new_tokens", 512))
@@ -208,7 +221,7 @@ def generate_endpoint(item: dict) -> dict:
         def event_stream():
             try:
                 for text_chunk in model.generate_stream.remote_gen(
-                    item.get("prompt", ""), max_new_tokens
+                    item.get("prompt", ""), max_new_tokens, *([history] if history else [])
                 ):
                     yield f"data: {json.dumps({'token': text_chunk})}\n\n"
             except Exception as exc:
@@ -224,4 +237,5 @@ def generate_endpoint(item: dict) -> dict:
     return model.generate.remote(
         item.get("prompt", ""),
         max_new_tokens,
+        *([history] if history else []),
     )

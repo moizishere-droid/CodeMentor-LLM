@@ -1,4 +1,5 @@
-# Core ML — verified compatible set
+# Optional local ML and notebook dependencies; Modal GPU images pin their own stack.
+-r requirements-dev.txt
 torch==2.6.0
 transformers==4.49.0
 peft==0.14.0
@@ -6,27 +7,14 @@ trl==0.15.2
 bitsandbytes==0.45.3
 accelerate==1.5.1
 datasets==3.3.2
-evaluate==0.4.2
 huggingface-hub==0.29.3
 safetensors==0.5.3
 
-# Metrics
+# Optional notebook analysis and reference-similarity metrics
+evaluate==0.4.2
 rouge-score==0.1.2
 bert-score==0.3.13
-
-# Experiment Tracking
 wandb
-
-# API
-fastapi
-uvicorn
-pydantic
-sqlalchemy
-modal
-
-# Utilities
-python-dotenv
 numpy==1.26.4
 pandas==2.2.3
 matplotlib==3.10.1
-requests

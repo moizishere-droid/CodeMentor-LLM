@@ -27,6 +27,21 @@ __pycache__/
 data/raw/*
 data/processed/*
 data/results/*
+!data/results/.gitkeep
+!data/results/dataset_audit.json
+!data/results/baseline_results.json
+!data/results/generation_diagnostics.json
+!data/results/latency_results.json
+!data/results/sft_preflight.json
+!data/results/sft_training_results.json
+!data/results/sft_evaluation_results.json
+!data/results/preference_dataset_results.json
+!data/results/dpo_preflight.json
+!data/results/dpo_training_results.json
+!data/results/dpo_evaluation_results.json
+!data/results/model_merge_results.json
+!data/results/merged_evaluation_results.json
+!data/results/model_publication_results.json
 
 # Logs
 logs/
@@ -42,5 +57,7 @@ wandb/
 .hf-tools/
 .video-tools/
 work/
+tmp/
 
 .venv/
+output/

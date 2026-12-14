@@ -9,6 +9,7 @@ from datetime import datetime
 
 class GenerateRequest(BaseModel):
     prompt: str = Field(...,description="Coding question or prompt",min_length=1,max_length=2048)
+    conversation_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9-]{1,40}$")
     max_new_tokens: int = Field(default=512,description="Maximum tokens to generate",ge=1,le=1024)
 
     @field_validator("prompt")
@@ -35,7 +36,7 @@ class HealthResponse(BaseModel):
     version: str
 
 
-class LogEntry(BaseModel):
+class TurnEntry(BaseModel):
     id: int
     prompt: str
     response: str
@@ -45,6 +46,12 @@ class LogEntry(BaseModel):
     starred: bool = False
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class LogEntry(TurnEntry):
+    conversation_id: str | None = None
+    messages: list[TurnEntry] = Field(default_factory=list)
+    message_count: int = 2
 
 
 class LogsResponse(BaseModel):

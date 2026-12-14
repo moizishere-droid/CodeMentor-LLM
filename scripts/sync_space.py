@@ -6,7 +6,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 def expected_files():
-    result = {"streamlit_app.py": ROOT / "frontend/app.py"}
+    result = {"streamlit_app.py": ROOT / "frontend/app.py", "requirements.txt": ROOT / "requirements.txt"}
     result.update({"api/" + p.name: p for p in (ROOT / "backend/api").glob("*.py")})
     result.update({"ui/" + p.relative_to(ROOT / "frontend/ui").as_posix(): p
                    for p in (ROOT / "frontend/ui").rglob("*") if p.is_file()

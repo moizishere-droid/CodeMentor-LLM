@@ -44,3 +44,24 @@ def test_export_loads_unquantized_base_and_merges_safely():
     assert "quantization_config" not in model_factory.from_pretrained.call_args.kwargs
     function("merge_adapter", "merge_model.py", ns)(wrapped)
     wrapped.merge_and_unload.assert_called_once_with(safe_merge=True)
+
+def test_preference_pilot_oracles_and_unique_tasks():
+    from backend.src.data_formatter import preference_tasks
+    tasks = preference_tasks(100)
+    assert len(tasks) == len({t["prompt"] for t in tasks}) == 100
+    assert tasks == preference_tasks(100)
+    assert {t["family"] for t in tasks} == set(range(10))
+    for task in tasks:
+        scope = {}
+        exec(task["reference"], scope)
+        exec(task["tests"], scope)
+
+
+def test_preference_selection_requires_test_pass_and_failure():
+    choose = function("choose_preference", "evaluate.py", {})
+    task = {"prompt": "test", "id": "preference/0000"}
+    sft = dict(source="sft", response="bad", status="failed_tests_or_runtime", hit_cap=False)
+    base = dict(source="prompt_only", response="good", status="pass", hit_cap=False)
+    assert choose(task, [sft, base])["chosen_source"] == "prompt_only"
+    assert choose(task, [dict(sft, status="pass"), base]) is None
+    assert choose(task, [sft, dict(base, status="pass", hit_cap=True)]) is None

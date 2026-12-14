@@ -15,8 +15,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy frontend code
-COPY app.py .
-COPY ui ./ui
+COPY frontend/app.py .
+COPY frontend/ui ./ui
 
 # Expose port
 EXPOSE 7861

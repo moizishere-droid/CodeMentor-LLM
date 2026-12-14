@@ -10,7 +10,6 @@ from peft import LoraConfig, TaskType
 
 # Model Config
 MODEL_ID = "meta-llama/Llama-3.2-3B-Instruct"
-HUB_MODEL_ID = "Abdulmoiz123/codementor-llm"
 
 # Quantization Config (QLoRA 4-bit NF4)
 bnb_config = BitsAndBytesConfig(
@@ -35,34 +34,8 @@ lora_config = LoraConfig(
     task_type=TaskType.CAUSAL_LM,
 )
 
-# SFT Training Config (filled in Phase 11)
-SFT_CONFIG = {
-    "dataset_id": "Abdulmoiz123/codementor-llm-splits",
-    "output_dir": "./checkpoints/sft",
-    "num_train_epochs": 3,
-    "per_device_train_batch_size": 4,
-    "gradient_accumulation_steps": 4,
-    "learning_rate": 2e-4,
-    "warmup_ratio": 0.05,
-    "fp16": True,
-    "logging_steps": 10,
-    "eval_strategy": "epoch",
-    "save_strategy": "epoch",
-    "max_seq_length": 2048,
-    "report_to": "wandb",
-}
+# SFT configuration is defined in train_sft.py.
 
-# DPO Training Config (filled in Phase 15)
-DPO_CONFIG = {
-    "output_dir": "./checkpoints/dpo",
-    "beta": 0.1,
-    "learning_rate": 5e-5,
-    "num_train_epochs": 1,
-    "per_device_train_batch_size": 4,
-    "gradient_accumulation_steps": 4,
-    "fp16": True,
-    "logging_steps": 10,
-    "report_to": "wandb",
-}
+# DPO configuration is defined in train_dpo.py.
 
 from src.settings import INFERENCE_CONFIG, SYSTEM_PROMPT

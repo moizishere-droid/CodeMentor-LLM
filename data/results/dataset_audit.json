@@ -1,0 +1,15 @@
+{
+  "counts": {
+    "train": 15219,
+    "validation": 1902,
+    "test": 1903
+  },
+  "normalized_prompt_duplicates": 0,
+  "normalized_prompt_overlap": 0,
+  "nonempty_parsed_rows": 19024,
+  "dataset_sha256": "92728c060d421d043d59813455ed4c4db501f64a9d6476a82c0297095520862d",
+  "structural_checks_only": true,
+  "train_prompt_char_median": 92,
+  "train_answer_char_median": 141,
+  "train_eot_terminated_records": 15219
+}

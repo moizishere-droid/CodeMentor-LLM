@@ -9,6 +9,7 @@ from src.settings import INFERENCE_CONFIG, SYSTEM_PROMPT
 
 # Merged model ID
 MERGED_MODEL_ID = "Abdulmoiz123/codementor-llm-merged"
+MERGED_MODEL_REVISION = "3f98b19141b7a5492fd70e3efeb617d822160cb6"
 
 
 def load_model_and_tokenizer(model_id: str = MERGED_MODEL_ID):
@@ -29,12 +30,13 @@ def load_model_and_tokenizer(model_id: str = MERGED_MODEL_ID):
     )
 
     print(f"Loading tokenizer from {model_id}...")
-    tokenizer = AutoTokenizer.from_pretrained(model_id)
+    tokenizer = AutoTokenizer.from_pretrained(model_id, **({"revision": MERGED_MODEL_REVISION} if model_id == MERGED_MODEL_ID else {}))
     tokenizer.pad_token = tokenizer.eos_token
 
     print(f"Loading model from {model_id}...")
     model = AutoModelForCausalLM.from_pretrained(
         model_id,
+        **({"revision": MERGED_MODEL_REVISION} if model_id == MERGED_MODEL_ID else {}),
         quantization_config=bnb_config,
         device_map="auto",
         torch_dtype=torch.bfloat16,

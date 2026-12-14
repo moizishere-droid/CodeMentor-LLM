@@ -102,7 +102,7 @@ def test_streaming_contract_and_response_survives_rerender():
     assert not any('<span class="cm-generating"' in item.value for item in app.markdown)
     assert app.text_area[0].proto.placeholder == "Ask another coding question…"
     assert post.call_args.kwargs == {
-        "json": {"prompt": "Explain decorators", "max_new_tokens": 512},
+        "json": {"prompt": "Explain decorators", "max_new_tokens": 512, "conversation_id": app.session_state.conversation_id},
         "stream": True, "timeout": (30, 180),
         "headers": {"Authorization": "Bearer test-session"},
     }
@@ -185,7 +185,7 @@ def test_combined_deployment_matches_frontend():
         assert (FRONTEND / "ui" / name).read_bytes() == (combined / "ui" / name).read_bytes()
 
 
-def test_response_replaces_welcome_and_followup_replaces_previous_answer():
+def test_followup_preserves_questions_and_answers_in_same_chat():
     response = MagicMock()
     response.__enter__.return_value = response
     response.iter_lines.return_value = ['data: {"token": "First answer"}', "data: [DONE]"]
@@ -196,14 +196,23 @@ def test_response_replaces_welcome_and_followup_replaces_previous_answer():
     assert "Let’s work it out" not in content
     assert "First answer" in content
     assert app.text_area[0].proto.placeholder == "Ask another coding question…"
-    assert {button.label for button in app.button} == {"Send question"}
+    assert {button.label for button in app.button} == {"Send question","New Chat"}
     response.iter_lines.return_value = ['data: {"token": "Second answer"}', "data: [DONE]"]
     with patch("requests.post", return_value=response):
         submit(app, "Second question")
     content = "\n".join(item.value for item in app.markdown)
     assert "Second answer" in content
-    assert "First answer" not in content
-    assert len(app.chat_message) == 1
+    assert "First answer" in content
+    assert "First question" in content and "Second question" in content
+    assert len(app.chat_message) == 4
+    assert len(app.session_state.chat_turns)==2
+    previous_id=app.session_state.conversation_id
+    next(b for b in app.button if b.label=="New Chat").click().run()
+    assert not app.chat_message
+    assert "conversation_id" not in app.session_state
+    with patch("requests.post",return_value=response):
+        submit(app,"New topic")
+    assert app.session_state.conversation_id!=previous_id
 
 
 def test_failed_log_status_and_escaped_prompt():
@@ -260,7 +269,7 @@ def test_short_and_long_answers_use_one_request_and_no_length_controls(answer):
     assert post.call_count == 1
     assert app.session_state.answer == answer
     assert not app.radio
-    assert {button.label for button in app.button} == {"Send question"}
+    assert {button.label for button in app.button} == {"Send question","New Chat"}
 
 
 def test_history_selection_loads_one_request_without_fetching_again():
@@ -296,11 +305,12 @@ def test_account_pages_switch_and_validate_profile_before_signup():
 
 
 @pytest.mark.parametrize("page", ["workspace", "logs"])
-def test_logo_returns_to_landing_from_answers_or_history(page):
+def test_logo_preserves_active_conversation(page):
     app = workspace()
     app.session_state.answer = "Previous saved response"
     app.session_state.has_asked = True
-    app.session_state.prompt = "Unsent follow-up"
+    app.run()
+    app.text_area[0].input("Unsent follow-up").run()
     app.session_state.page = page
     app.session_state.main_navigation = {"page": "home", "appearance": "dark", "revision": 10}
     app.run()
@@ -308,10 +318,10 @@ def test_logo_returns_to_landing_from_answers_or_history(page):
     assert app.session_state.page == "workspace"
     assert app.session_state.appearance == "dark"
     assert app.session_state.auth_token == "test-session"
-    assert not app.chat_message
-    assert app.text_area[0].proto.placeholder == "What are you working on?"
-    assert app.text_area[0].value == ""
-    assert any("work it out" in item.value for item in app.markdown)
+    assert app.chat_message
+    assert app.text_area[0].proto.placeholder.startswith("Ask another coding question")
+    assert app.text_area[0].value == "Unsent follow-up"
+    assert app.session_state.answer=="Previous saved response"
 
 
 def test_login_opens_landing_without_loading_previous_answer():
@@ -367,3 +377,46 @@ def test_login_fields_keep_a_draft_across_redraws():
     assert not app.exception
     assert app.text_input(key="login_username").value == "typing-test"
     assert app.text_input(key="login_password").value == "test-password"
+
+def test_unfenced_python_display_preserves_constructor_and_indentation():
+    from ui import format_answer_markdown
+    raw = "class Node:\n    def __init__(self, data):\n        self.data = data\n        self.next = None"
+    formatted = format_answer_markdown(raw)
+    assert formatted == "### Solution\n\n```python\n" + raw + "\n```"
+    assert "__init__" in formatted
+    assert format_answer_markdown(formatted) == formatted
+    assert format_answer_markdown("A linked list consists of nodes.") == "A linked list consists of nodes."
+    assert format_answer_markdown("function add(a,b) { return a+b; }").startswith("### Solution\n\n```javascript")
+    assert format_answer_markdown("SELECT DISTINCT salary FROM employees ORDER BY salary DESC LIMIT 1, 1").startswith("### Solution\n\n```sql")
+    assert format_answer_markdown("public static String reverseString(String s) {").startswith("### Solution\n\n```java")
+
+
+def test_streamed_unfenced_code_is_rendered_without_changing_raw_answer():
+    raw = "class Node:\n    def __init__(self, data):\n        self.data = data"
+    app = workspace()
+    response = MagicMock()
+    response.__enter__.return_value = response
+    response.status_code = 200
+    response.iter_lines.return_value = iter(["data: " + __import__("json").dumps({"token":raw}), "data: [DONE]"])
+    with patch("requests.post",return_value=response):
+        submit(app,"Write a Python linked list")
+    assert app.session_state.answer == raw
+    assert any(item.value == "### Solution\n\n```python\n"+raw+"\n```" for item in app.markdown)
+
+def test_grouped_history_can_resume_existing_chat():
+    app=workspace()
+    app.session_state.page="logs"
+    response=MagicMock()
+    response.json.return_value={"total":1,"logs":[{"id":7,"prompt":"first question","response":"first answer",
+        "success":True,"conversation_id":"chat-abc","message_count":4,"messages":[
+         {"id":7,"prompt":"first question","response":"first answer","success":True},
+         {"id":8,"prompt":"followup","response":"second answer","success":True}]}]}
+    with patch("requests.get",return_value=response):
+        app.run()
+        next(b for b in app.button if b.key=="open_log_7").click().run()
+        content="\n".join(m.value for m in app.markdown)
+        assert "first answer" in content and "second answer" in content
+        next(b for b in app.button if b.label=="Continue Chat").click().run()
+    assert app.session_state.conversation_id=="chat-abc"
+    assert len(app.session_state.chat_turns)==2
+    assert len(app.chat_message)==4

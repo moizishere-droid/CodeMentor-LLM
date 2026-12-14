@@ -1,6 +1,7 @@
 """CodeMentor-LLM's Streamlit workspace; API contracts are unchanged."""
 
 from datetime import datetime
+from uuid import uuid4
 import base64
 from pathlib import Path
 import json
@@ -12,7 +13,7 @@ from time import monotonic
 import requests
 import streamlit as st
 from dotenv import load_dotenv
-from ui import render_heading, render_shell
+from ui import format_answer_markdown, render_heading, render_shell
 
 load_dotenv()
 API_URL = os.getenv("API_URL", "http://localhost:8000")
@@ -155,7 +156,7 @@ def stream_response(prompt: str) -> Iterator[str]:
     """Consume the existing server-sent token stream without altering its payload."""
     with requests.post(
         f"{API_URL}/generate/stream",
-        json={"prompt": prompt, "max_new_tokens": MAX_RESPONSE_TOKENS},
+        json={"prompt": prompt, "max_new_tokens": MAX_RESPONSE_TOKENS, "conversation_id": st.session_state.conversation_id},
         headers=auth_headers(),
         stream=True,
         timeout=(30, 180),
@@ -187,12 +188,12 @@ def render_response_stream(prompt: str) -> str:
         st.session_state.answer = "".join(chunks)
         now = monotonic()
         if now - last_render >= STREAM_RENDER_INTERVAL:
-            output.markdown(st.session_state.answer)
+            output.markdown(format_answer_markdown(st.session_state.answer))
             last_render = now
     answer = "".join(chunks)
     if not answer.strip():
         raise RuntimeError("The service returned an empty answer. Please try again.")
-    output.markdown(answer)
+    output.markdown(format_answer_markdown(answer))
     return answer
 
 
@@ -209,10 +210,27 @@ def prepare_question() -> None:
         st.session_state.has_asked = True
 
 
+def render_question(question: str):
+    with st.chat_message("user"):
+        st.markdown(f'<div class="cm-user-question">{escape(question)}</div>', unsafe_allow_html=True)
+
+
+def render_turns(turns):
+    for turn in turns:
+        render_question(turn["prompt"])
+        with st.chat_message("assistant"):
+            if turn.get("response"):
+                st.markdown(format_answer_markdown(turn["response"]))
+            if turn.get("error"):
+                st.error(turn["error"])
+
+
 def render_workspace() -> None:
     st.session_state.setdefault("prompt", st.session_state.get("draft", ""))
-    has_asked = st.session_state.get("has_asked", False) or "answer" in st.session_state
+    turns = st.session_state.setdefault("chat_turns", [])
+    has_asked = st.session_state.get("has_asked", False) or bool(turns) or "answer" in st.session_state
     intro = st.empty()
+    new_chat_area = st.empty()
     response_area = st.empty()
     feedback_area = st.empty()
     generation_indicator = st.empty()
@@ -230,10 +248,16 @@ def render_workspace() -> None:
                 "Let’s work it out, together.",
                 "Untangle a bug, explore an idea, or build something new.",
             )
-    if "answer" in st.session_state:
+    if has_asked:
+        with new_chat_area.container():
+            st.button("New Chat", key="workspace_new_chat", on_click=start_new_request)
+    if turns:
+        with response_area.container():
+            render_turns(turns)
+    elif "answer" in st.session_state:
         with response_area.container(), st.chat_message("assistant"):
-            st.markdown(st.session_state.answer)
-    if "response_error" in st.session_state:
+            st.markdown(format_answer_markdown(st.session_state.answer))
+    if "response_error" in st.session_state and not turns:
         feedback_area.error(st.session_state.response_error)
     with st.form("question", clear_on_submit=False):
         if has_asked:
@@ -291,12 +315,17 @@ def render_workspace() -> None:
         response_area.empty()
         feedback_area.empty()
         st.session_state.has_asked = True
+        if "conversation_id" not in st.session_state:
+            st.session_state.conversation_id = uuid4().hex
         st.session_state.draft = ""
         st.session_state.pop("answer", None)
         st.session_state.pop("response_error", None)
         try:
-            with response_area.container(), st.chat_message("assistant"):
-                st.session_state.answer = render_response_stream(question)
+            with response_area.container():
+                render_turns(turns)
+                render_question(question)
+                with st.chat_message("assistant"):
+                    st.session_state.answer = render_response_stream(question)
         except requests.exceptions.ConnectionError:
             st.session_state.response_error = "The coding service is unavailable. Please try again shortly."
         except requests.exceptions.Timeout:
@@ -307,6 +336,9 @@ def render_workspace() -> None:
             generation_indicator.empty()
         if "response_error" in st.session_state:
             feedback_area.error(st.session_state.response_error)
+        turns.append({"prompt":question,"response":st.session_state.get("answer",""),
+                      "error":st.session_state.get("response_error")})
+        st.session_state.pop("request_log_data",None)
         st.session_state.pop("submitted_question", None)
 
     if has_asked or submitted:
@@ -317,28 +349,35 @@ def render_workspace() -> None:
 
 
 def render_log_record(record: dict[str, object]) -> None:
-    """Show each prompt and its complete answer without a nested scroll area."""
-    succeeded = record["success"] is True
-    status = "Success" if succeeded else "Failed"
-    status_class = "cm-status-success" if succeeded else "cm-status-failed"
+    """Show the entire saved conversation in chronological order."""
+    messages=record.get("messages") or [record]
     with st.container(border=True):
-        st.markdown(
-            '<div class="cm-log-header">'
-            f'<strong>Request #{escape(str(record["id"]))}</strong>'
-            f'<span class="cm-status {status_class}" aria-label="Status: {status}">{status}</span>'
-            '</div>'
-            '<p class="cm-log-label">Prompt</p>'
-            f'<p class="cm-log-prompt">{escape(str(record["prompt"]))}</p>',
-            unsafe_allow_html=True,
-        )
-        st.markdown('<p class="cm-log-label">Response</p>', unsafe_allow_html=True)
-        st.markdown(str(record["response"]))
+        for turn in messages:
+            succeeded=turn["success"] is True
+            status="Success" if succeeded else "Failed"
+            status_class="cm-status-success" if succeeded else "cm-status-failed"
+            st.markdown(f'<div class="cm-log-header"><strong>Request #{escape(str(turn["id"]))}</strong>'
+                        f'<span class="cm-status {status_class}" aria-label="Status: {status}">{status}</span></div>'
+                        '<p class="cm-log-label">Prompt</p>'
+                        f'<p class="cm-log-prompt">{escape(str(turn["prompt"]))}</p>',unsafe_allow_html=True)
+            st.markdown('<p class="cm-log-label">Response</p>',unsafe_allow_html=True)
+            st.markdown(format_answer_markdown(str(turn["response"])))
+        st.button("Continue Chat",key=f"continue_chat_{record['id']}",on_click=continue_chat,args=(record,))
 
 
 def start_new_request() -> None:
-    for key in ("answer", "has_asked", "response_error", "active_request", "prompt", "draft"):
-        st.session_state.pop(key, None)
-    st.session_state.page = "workspace"
+    for key in ("answer","has_asked","response_error","active_request","prompt","draft",
+                "submitted_question","chat_turns","conversation_id"):
+        st.session_state.pop(key,None)
+    st.session_state.page="workspace"
+
+
+def continue_chat(record):
+    start_new_request()
+    st.session_state.conversation_id=record.get("conversation_id") or f"legacy-{record['id']}"
+    st.session_state.chat_turns=[{"prompt":t["prompt"],"response":t["response"],
+        "error":None if t["success"] else "Request failed"} for t in (record.get("messages") or [record])]
+    st.session_state.has_asked=True
 
 
 def choose_log_filter(period: str) -> None:
@@ -364,7 +403,7 @@ def render_logs() -> None:
             render_heading("WORKSPACE ACTIVITY", "Request log", "Review your questions, responses, and request status.", wide=True)
         with search_column:
             search = st.text_input("Search requests", placeholder="Search your requests…", label_visibility="collapsed", key="log_search", on_change=reset_log_page)
-        st.caption("Your saved responses · 50 per page")
+        st.caption("Your saved conversations · 50 per page")
     period = st.session_state.get("log_period", "all")
     page_number = st.session_state.get("log_page", 1)
     signature = (search, period, page_number)
@@ -407,7 +446,7 @@ def render_logs() -> None:
                             label = datetime.fromisoformat(raw).strftime("%b %d, %I:%M %p")
                         except ValueError:
                             label = ""
-                        st.markdown(f'<div class="cm-log-meta"><time>{escape(label)}</time><span class="cm-message-count">2 messages</span></div>', unsafe_allow_html=True)
+                        st.markdown(f'<div class="cm-log-meta"><time>{escape(label)}</time><span class="cm-message-count">{int(record.get("message_count",2))} messages</span></div>', unsafe_allow_html=True)
                     with actions:
                         with st.popover("⋮"):
                             if st.button("Unstar" if record.get("starred") else "Star request", key=f"star_{record['id']}"):

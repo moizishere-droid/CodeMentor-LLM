@@ -110,3 +110,41 @@ def test_profile_and_private_search_star_filters(client):
     other = register(client, "other-user")
     assert client.patch(f"/logs/{log_id}/star", headers=other, json={"starred": False}).status_code == 404
     assert client.get("/logs?search=decorator", headers=other).json()["total"] == 0
+
+def test_conversations_group_history_and_scope_context(client):
+    client,factory=client
+    alice=register(client,"chat-alice");bob=register(client,"chat-bob")
+    from api import routes
+    with patch.object(routes,"generate_response",return_value={"response":"answer one","latency_ms":1,"success":True}) as model:
+        assert client.post("/generate",headers=alice,json={"prompt":"first question","conversation_id":"same-chat"}).status_code==200
+        assert client.post("/generate",headers=alice,json={"prompt":"follow-up","conversation_id":"same-chat"}).status_code==200
+        assert model.call_args.kwargs["history"]==[{"role":"user","content":"first question"},{"role":"assistant","content":"answer one"}]
+        assert client.post("/generate",headers=bob,json={"prompt":"other account","conversation_id":"same-chat"}).status_code==200
+        assert "history" not in model.call_args.kwargs
+    data=client.get("/logs?search=follow-up",headers=alice).json()
+    assert data["total"]==1 and data["counts"]["all"]==1
+    chat=data["logs"][0]
+    assert chat["message_count"]==4 and [t["prompt"] for t in chat["messages"]]==["first question","follow-up"]
+    assert client.get("/logs",headers=bob).json()["logs"][0]["messages"][0]["prompt"]=="other account"
+    assert client.patch(f"/logs/{chat['id']}/star",headers=alice,json={"starred":True}).status_code==200
+    assert client.get("/logs?period=starred",headers=alice).json()["total"]==1
+
+
+def test_streaming_followup_reuses_conversation_context(client):
+    client, _ = client
+    headers = register(client, "stream-chat")
+    with patch.object(routes, "stream_generate_response", return_value=iter(["first answer"])):
+        response = client.post("/generate/stream", headers=headers,
+                               json={"prompt": "first question", "conversation_id": "stream-thread"})
+        assert response.status_code == 200 and "[DONE]" in response.text
+    with patch.object(routes, "stream_generate_response", return_value=iter(["second answer"])) as model:
+        response = client.post("/generate/stream", headers=headers,
+                               json={"prompt": "follow-up", "conversation_id": "stream-thread"})
+        assert response.status_code == 200 and "[DONE]" in response.text
+        assert model.call_args.kwargs["history"] == [
+            {"role": "user", "content": "first question"},
+            {"role": "assistant", "content": "first answer"},
+        ]
+    logs = client.get("/logs", headers=headers).json()
+    assert logs["total"] == 1
+    assert [turn["response"] for turn in logs["logs"][0]["messages"]] == ["first answer", "second answer"]

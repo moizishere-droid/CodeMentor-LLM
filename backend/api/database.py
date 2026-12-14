@@ -9,6 +9,7 @@ from sqlalchemy import create_engine, Column, Integer, String, Float, Boolean, D
 from sqlalchemy.orm import declarative_base
 from sqlalchemy.orm import sessionmaker
 from datetime import datetime
+from uuid import uuid4
 
 # Database URL
 DB_PATH = Path(os.getenv("DATABASE_PATH", str(Path(__file__).resolve().parents[1] / "codementor.db")))
@@ -35,6 +36,7 @@ class InferenceLog(Base):
 
     id         = Column(Integer, primary_key=True, index=True)
     user_id    = Column(Integer, index=True, nullable=True)
+    conversation_id = Column(String(40), index=True, nullable=True)
     prompt     = Column(String, nullable=False)
     response   = Column(String, nullable=False)
     latency_ms = Column(Float, nullable=False)
@@ -77,6 +79,14 @@ def create_tables():
             connection.execute(text("ALTER TABLE inference_logs ADD COLUMN user_id INTEGER"))
             connection.execute(text("CREATE INDEX IF NOT EXISTS ix_inference_logs_user_id ON inference_logs (user_id)"))
 
+    # Idempotent migration: each existing request becomes its own conversation.
+    with engine.begin() as connection:
+        if "conversation_id" not in {column["name"] for column in inspect(engine).get_columns("inference_logs")}:
+            connection.execute(text("ALTER TABLE inference_logs ADD COLUMN conversation_id VARCHAR(40)"))
+        connection.execute(text("UPDATE inference_logs SET conversation_id = 'legacy-' || id WHERE conversation_id IS NULL"))
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_inference_logs_conversation_id ON inference_logs (conversation_id)"))
+
+
 # Gives a database session for each API request
 def get_db():
     """Dependency for database session."""
@@ -88,7 +98,7 @@ def get_db():
 
 
 # Function to log inference requests to the database
-def log_inference(db, prompt: str, response: str, latency_ms: float, success: bool, user_id: int | None = None):
+def log_inference(db, prompt: str, response: str, latency_ms: float, success: bool, user_id: int | None = None, conversation_id: str | None = None):
     """
     Log inference request to database.
     Args:
@@ -100,6 +110,7 @@ def log_inference(db, prompt: str, response: str, latency_ms: float, success: bo
     """
     log_entry = InferenceLog(
         user_id=user_id,
+        conversation_id=conversation_id or uuid4().hex,
         prompt=prompt,
         response=response,
         latency_ms=latency_ms,

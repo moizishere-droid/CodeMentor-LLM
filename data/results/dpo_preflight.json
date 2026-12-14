@@ -1,0 +1,82 @@
+{
+  "preflight": true,
+  "base_revision": "0cb88a4f764b7a12671c53f0838cd831a0843b95",
+  "sft_adapter": "/experiments/sft-v2-92728c060d42-batch2/train/checkpoint-1904",
+  "dataset_sha256": "1b5c1116d9cbb60bc65add45cd045068419323bef0e864908dab3f7f21c90604",
+  "train_pairs": 133,
+  "validation_pairs": 33,
+  "longest_train": 285,
+  "longest_validation": 289,
+  "gpu": "NVIDIA A10",
+  "gpu_total_gib": 22.07928466796875,
+  "peak_reserved_gib": 5.197265625,
+  "peak_allocated_gib": 5.036636829376221,
+  "fits": true,
+  "train_metrics": {
+    "train_runtime": 6.8231,
+    "train_samples_per_second": 1.172,
+    "train_steps_per_second": 0.147,
+    "total_flos": 0.0,
+    "train_loss": 0.6931471824645996,
+    "epoch": 1.0
+  },
+  "evaluation": {
+    "eval_loss": 0.6931471824645996,
+    "eval_runtime": 1.6641,
+    "eval_samples_per_second": 2.404,
+    "eval_steps_per_second": 2.404,
+    "eval_rewards/chosen": 0.0,
+    "eval_rewards/rejected": 0.0,
+    "eval_rewards/accuracies": 0.0,
+    "eval_rewards/margins": 0.0,
+    "eval_logps/chosen": -32.2518196105957,
+    "eval_logps/rejected": -48.07754135131836,
+    "eval_logits/chosen": 1.9246407747268677,
+    "eval_logits/rejected": 1.6375970840454102,
+    "epoch": 1.0
+  },
+  "log_history": [
+    {
+      "loss": 0.6931,
+      "grad_norm": 4.996759414672852,
+      "learning_rate": 5e-05,
+      "rewards/chosen": 0.0,
+      "rewards/rejected": 0.0,
+      "rewards/accuracies": 0.0,
+      "rewards/margins": 0.0,
+      "logps/chosen": -33.191871643066406,
+      "logps/rejected": -42.13154220581055,
+      "logits/chosen": 1.8660385608673096,
+      "logits/rejected": 1.7661828994750977,
+      "epoch": 1.0,
+      "step": 1
+    },
+    {
+      "train_runtime": 6.8231,
+      "train_samples_per_second": 1.172,
+      "train_steps_per_second": 0.147,
+      "total_flos": 0.0,
+      "train_loss": 0.6931471824645996,
+      "epoch": 1.0,
+      "step": 1
+    },
+    {
+      "eval_loss": 0.6931471824645996,
+      "eval_runtime": 1.6641,
+      "eval_samples_per_second": 2.404,
+      "eval_steps_per_second": 2.404,
+      "eval_rewards/chosen": 0.0,
+      "eval_rewards/rejected": 0.0,
+      "eval_rewards/accuracies": 0.0,
+      "eval_rewards/margins": 0.0,
+      "eval_logps/chosen": -32.2518196105957,
+      "eval_logps/rejected": -48.07754135131836,
+      "eval_logits/chosen": 1.9246407747268677,
+      "eval_logits/rejected": 1.6375970840454102,
+      "epoch": 1.0,
+      "step": 1
+    }
+  ],
+  "remote_path": "/experiments/dpo-1b5c1116d9cb/preflight",
+  "completed_at": "2026-12-14T03:36:15.748920+00:00"
+}

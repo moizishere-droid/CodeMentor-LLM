@@ -1,42 +1,946 @@
 {
-    "model": "Abdulmoiz123/codementor-llm-sft",
-    "base_model": "meta-llama/Llama-3.2-3B-Instruct",
-    "test_samples": 50,
-    "rouge_scores": {
-        "base": {
-            "rouge1": 0.2258,
-            "rouge2": 0.1072,
-            "rougeL": 0.1749
-        },
-        "sft": {
-            "rouge1": 0.2585,
-            "rouge2": 0.1545,
-            "rougeL": 0.2256
-        }
+  "task_sha256": "615529cf2575b7cd4ecdc013d490f6530818b96fc89a4684935858e50963d700",
+  "revision": "0cb88a4f764b7a12671c53f0838cd831a0843b95",
+  "dataset_sha256": "92728c060d421d043d59813455ed4c4db501f64a9d6476a82c0297095520862d",
+  "checkpoint_paths": {
+    "checkpoint-1904": "/experiments/sft-v2-92728c060d42-batch2/train/checkpoint-1904",
+    "checkpoint-2853": "/experiments/sft-v2-92728c060d42-batch2/train/checkpoint-2853"
+  },
+  "validation_history": [
+    {
+      "eval_loss": 0.5526145100593567,
+      "eval_runtime": 151.2311,
+      "eval_samples_per_second": 12.577,
+      "eval_steps_per_second": 6.288,
+      "epoch": 1.0,
+      "step": 952
     },
-    "bert_scores": {
-        "base": {
-            "precision": 0.8037,
-            "recall": 0.8736,
-            "f1": 0.8366
-        },
-        "sft": {
-            "precision": 0.7989,
-            "recall": 0.8798,
-            "f1": 0.8363
-        }
+    {
+      "eval_loss": 0.5491254925727844,
+      "eval_runtime": 151.26,
+      "eval_samples_per_second": 12.574,
+      "eval_steps_per_second": 6.287,
+      "epoch": 2.0,
+      "step": 1904
     },
-    "observations": {
-        "strengths": [
-            "Concise direct code answers",
-            "Correct syntax for simple tasks",
-            "ROUGE scores improved across all metrics"
-        ],
-        "weaknesses": [
-            "Repetitive output loops",
-            "Hallucinating outputs on complex tasks",
-            "Base model better for explanations"
-        ],
-        "root_cause": "Only 5K training samples \u2014 more data needed"
+    {
+      "eval_loss": 0.5655175447463989,
+      "eval_runtime": 150.8855,
+      "eval_samples_per_second": 12.606,
+      "eval_steps_per_second": 6.303,
+      "epoch": 2.997634691195795,
+      "step": 2853
     }
+  ],
+  "configuration": {
+    "seed": 42,
+    "max_new_tokens": 512,
+    "do_sample": false,
+    "quantization": "NF4 double quant BF16 compute",
+    "gpu": "NVIDIA A10",
+    "standard_prompt": "You are a helpful coding assistant. Answer coding questions clearly and concisely with working code examples.",
+    "optimized_prompt": "You are a careful Python engineer. Read the exact function signature and requirements. Consider empty inputs, boundary cases and duplicates when relevant. Preserve the required API. Choose a simple correct algorithm and check it mentally before answering. Return one complete executable Python solution, without prose outside the code. For example, if asked to define is_positive(n), return:\ndef is_positive(n):\n    return n > 0"
+  },
+  "comparison_baseline": {
+    "humaneval": {
+      "expected": 50,
+      "graded": 50,
+      "passed": 29,
+      "pass_at_1": 0.58
+    },
+    "debug": {
+      "expected": 10,
+      "graded": 10,
+      "passed": 9,
+      "pass_at_1": 0.9
+    }
+  },
+  "batches": {
+    "checkpoint-1904": {
+      "rows": [
+        {
+          "task_id": "HumanEval/1",
+          "response": "from typing import List\n\ndef separate_paren_groups(paren_string: str) -> List[str]:\n    \"\"\" Input to this function is a string containing multiple groups of nested parentheses. Your goal is to\n    separate those group into separate strings and return the list of those.\n    Separate groups are balanced (each open brace is properly closed) and not nested within each other\n    Ignore any spaces in the input string.\n    >>> separate_paren_groups('( ) (( )) (( )( ))')\n    ['()', '(())', '(()())']\n    \"\"\"\n    stack = []\n    result = []\n    for char in paren_string:\n        if char == '(':\n            stack.append(char)\n        elif char == ')':\n            stack.pop()\n            result.append(char)\n    return result",
+          "output_tokens": 154,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/5",
+          "response": "from typing import List\n\ndef intersperse(numbers: List[int], delimeter: int) -> List[int]:\n    \"\"\" Insert a number 'delimeter' between every two consecutive elements of input list `numbers'\n    >>> intersperse([], 4)\n    []\n    >>> intersperse([1, 2, 3], 4)\n    [1, 4, 2, 4, 3]\n    \"\"\"\n    result = []\n    for i in range(len(numbers)):\n        if i == 0:\n            result.append(numbers[i])\n        else:\n            result.append(numbers[i])\n            result.append(delimeter)\n    return result",
+          "output_tokens": 130,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/6",
+          "response": "from typing import List\n\ndef parse_nested_parens(paren_string: str) -> List[int]:\n    \"\"\" Input to this function is a string represented multiple groups for nested parentheses separated by spaces.\n    For each of the group, output the deepest level of nesting of parentheses.\n    E.g. (()()) has maximum two levels of nesting while ((())) has three.\n\n    >>> parse_nested_parens('(()()) ((())) () ((())()())')\n    [2, 3, 1, 3]\n    \"\"\"\n    result = []\n    current_level = 0\n    for char in paren_string:\n        if char == '(':\n            current_level += 1\n        elif char == ')':\n            current_level -= 1\n        result.append(current_level)\n    return result",
+          "output_tokens": 160,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/7",
+          "response": "from typing import List\n\ndef filter_by_substring(strings: List[str], substring: str) -> List[str]:\n    \"\"\" Filter an input list of strings only for ones that contain given substring\n    >>> filter_by_substring([], 'a')\n    []\n    >>> filter_by_substring(['abc', 'bacd', 'cde', 'array'], 'a')\n    ['abc', 'bacd', 'array']\n    \"\"\"\n    return [string for string in strings if substring in string]",
+          "output_tokens": 101,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/8",
+          "response": "from typing import List, Tuple\n\ndef sum_product(numbers: List[int]) -> Tuple[int, int]:\n    \"\"\" For a given list of integers, return a tuple consisting of a sum and a product of all the integers in a list.\n    Empty sum should be equal to 0 and empty product should be equal to 1.\n    >>> sum_product([])\n    (0, 1)\n    >>> sum_product([1, 2, 3, 4])\n    (10, 24)\n    \"\"\"\n    if not numbers:\n        return 0, 1\n    sum_val = 0\n    product_val = 1\n    for num in numbers:\n        sum_val += num\n        product_val *= num\n    return sum_val, product_val",
+          "output_tokens": 157,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/12",
+          "response": "from typing import List, Optional\n\ndef longest(strings: List[str]) -> Optional[str]:\n    \"\"\" Out of list of strings, return the longest one. Return the first one in case of multiple\n    strings of the same length. Return None in case the input list is empty.\n    >>> longest([])\n\n    >>> longest(['a', 'b', 'c'])\n    'a'\n    >>> longest(['a', 'bb', 'ccc'])\n    'ccc'\n    \"\"\"\n    if not strings:\n        return None\n    longest_str = strings[0]\n    for s in strings[1:]:\n        if len(s) > len(longest_str):\n            longest_str = s\n    return longest_str",
+          "output_tokens": 143,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/15",
+          "response": "def string_sequence(n: int) -> str:\n    \"\"\" Return a string containing space-delimited numbers starting from 0 upto n inclusive.\n    >>> string_sequence(0)\n    '0'\n    >>> string_sequence(5)\n    '0 1 2 3 4 5'\n    \"\"\"\n    return''.join(str(i) for i in range(n+1))",
+          "output_tokens": 79,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/22",
+          "response": "from typing import List, Any\n\ndef filter_integers(values: List[Any]) -> List[int]:\n    \"\"\" Filter given list of any python values only for integers\n    >>> filter_integers(['a', 3.14, 5])\n    [5]\n    >>> filter_integers([1, 2, 3, 'abc', {}, []])\n    [1, 2, 3]\n    \"\"\"\n    return [x for x in values if isinstance(x, int)]",
+          "output_tokens": 100,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/23",
+          "response": "def strlen(string: str) -> int:\n    \"\"\" Return length of given string\n    >>> strlen('')\n    0\n    >>> strlen('abc')\n    3\n    \"\"\"\n    return len(string)",
+          "output_tokens": 43,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/26",
+          "response": "from typing import List\n\ndef remove_duplicates(numbers: List[int]) -> List[int]:\n    \"\"\" From a list of integers, remove all elements that occur more than once.\n    Keep order of elements left the same as in the input.\n    >>> remove_duplicates([1, 2, 3, 2, 4])\n    [1, 3, 4]\n    \"\"\"\n    seen = set()\n    result = []\n    for num in numbers:\n        if num not in seen:\n            seen.add(num)\n            result.append(num)\n    return result",
+          "output_tokens": 114,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/28",
+          "response": "from typing import List\n\ndef concatenate(strings: List[str]) -> str:\n    \"\"\" Concatenate list of strings into a single string\n    >>> concatenate([])\n    ''\n    >>> concatenate(['a', 'b', 'c'])\n    'abc'\n    \"\"\"\n    return ''.join(strings)",
+          "output_tokens": 58,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/33",
+          "response": "def sort_third(l: list):\n    \"\"\"This function takes a list l and returns a list l' such that\n    l' is identical to l in the indicies that are not divisible by three, while its values at the indicies that are divisible by three are equal\n    to the values of the corresponding indicies of l, but sorted.\n    >>> sort_third([1, 2, 3])\n    [1, 2, 3]\n    >>> sort_third([5, 6, 3, 4, 8, 9, 2])\n    [2, 6, 3, 4, 8, 9, 5]\n    \"\"\"\n    l_sorted = sorted(l[::3])\n    return l[:3] + l_sorted + l[3::3]",
+          "output_tokens": 171,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/35",
+          "response": "def max_element(l: list):\n    \"\"\"Return maximum element in the list.\n    >>> max_element([1, 2, 3])\n    3\n    >>> max_element([5, 3, -5, 2, -3, 3, 9, 0, 123, 1, -10])\n    123\n    \"\"\"\n    max_val = l[0]\n    for num in l:\n        if num > max_val:\n            max_val = num\n    return max_val",
+          "output_tokens": 108,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/39",
+          "response": "def prime_fib(n: int):\n    \"\"\"\n    prime_fib returns n-th number that is a Fibonacci number and it's also prime.\n    >>> prime_fib(1)\n    2\n    >>> prime_fib(2)\n    3\n    >>> prime_fib(3)\n    5\n    >>> prime_fib(4)\n    13\n    >>> prime_fib(5)\n    89\n    \"\"\" \n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n        if b > 1 and all(b % i for i in range(2, int(b**0.5) + 1)):\n            return b\n    return None",
+          "output_tokens": 158,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/40",
+          "response": "def triples_sum_to_zero(l: list):\n    seen = set()\n    for num in l:\n        if num in seen:\n            return True\n        seen.add(num)\n        for other_num in seen:\n            for third_num in seen:\n                if num + other_num + third_num == 0:\n                    return True\n    return False",
+          "output_tokens": 70,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/44",
+          "response": "def change_base(x: int, base: int):\n    \"\"\"Change numerical base of input number x to base.\n    return string representation after the conversion.\n    base numbers are less than 10.\n    >>> change_base(8, 3)\n    '22'\n    >>> change_base(8, 2)\n    '1000'\n    >>> change_base(7, 2)\n    '111'\n    \"\"\"\n    if x == 0:\n        return '0'\n    digits = []\n    while x > 0:\n        digits.append(str(x % base))\n        x //= base\n    return ''.join(reversed(digits))",
+          "output_tokens": 130,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/45",
+          "response": "def triangle_area(a, h):\n    \"\"\"Given length of a side and high return area for a triangle.\n    >>> triangle_area(5, 3)\n    7.5\n    \"\"\"\n    return 0.5 * a * h",
+          "output_tokens": 51,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/48",
+          "response": "def is_palindrome(text: str):\n    \"\"\"\n    Checks if given string is a palindrome\n    >>> is_palindrome('')\n    True\n    >>> is_palindrome('aba')\n    True\n    >>> is_palindrome('aaaaa')\n    True\n    >>> is_palindrome('zbcd')\n    False\n    \"\"\"\n    return text == text[::-1]",
+          "output_tokens": 74,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/50",
+          "response": "def decode_shift(s: str):\n    \"\"\"\n    takes as input string encoded with encode_shift function. Returns decoded string.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) - 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])",
+          "output_tokens": 59,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/55",
+          "response": "def fib(n: int):\n    \"\"\"Return n-th Fibonacci number.\n    >>> fib(10)\n    55\n    >>> fib(1)\n    1\n    >>> fib(8)\n    21\n    \"\"\"\n    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n    else:\n        return fib(n-1) + fib(n-2)",
+          "output_tokens": 87,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/56",
+          "response": "def correct_bracketing(brackets: str):\n    stack = []\n    for bracket in brackets:\n        if bracket == \"<\":\n            stack.append(bracket)\n        elif bracket == \">\":\n            if not stack:\n                return False\n            stack.pop()\n    return not stack",
+          "output_tokens": 56,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/57",
+          "response": "def monotonic(l: list):\n    \"\"\"Return True is list elements are monotonically increasing or decreasing.\n    >>> monotonic([1, 2, 4, 20])\n    True\n    >>> monotonic([1, 20, 4, 10])\n    False\n    >>> monotonic([4, 1, 0, -10])\n    True\n    \"\"\"\n    if len(l) == 1:\n        return True\n    if l[0] < l[1]:\n        return monotonic(l[1:])\n    if l[0] > l[1]:\n        return monotonic(l[1:])\n    return False",
+          "output_tokens": 136,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/58",
+          "response": "def common(l1: list, l2: list):\n    \"\"\"Return sorted unique common elements for two lists.\n    >>> common([1, 4, 3, 34, 653, 2, 5], [5, 7, 1, 5, 9, 653, 121])\n    [1, 5, 653]\n    >>> common([5, 3, 2, 8], [3, 2])\n    [2, 3]\n\n    \"\"\"\n    return sorted(set(l1) & set(l2))",
+          "output_tokens": 121,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/59",
+          "response": "def largest_prime_factor(n: int):\n    \"\"\"Return the largest prime factor of n. Assume n > 1 and is not a prime.\n    >>> largest_prime_factor(13195)\n    29\n    >>> largest_prime_factor(2048)\n    2\n    \"\"\"\n    i = 2\n    while i * i <= n:\n        if n % i:\n            i += 1\n        else:\n            n //= i\n    return n",
+          "output_tokens": 95,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/62",
+          "response": "def derivative(xs: list):\n    \"\"\" xs represent coefficients of a polynomial.\n    xs[0] + xs[1] * x + xs[2] * x^2 +....\n     Return derivative of this polynomial in the same form.\n    >>> derivative([3, 1, 2, 4, 5])\n    [1, 4, 12, 20]\n    >>> derivative([1, 2, 3])\n    [2, 6]\n    \"\"\"\n    derivative_coeffs = []\n    for i in range(1, len(xs)):\n        derivative_coeffs.append(i * xs[i])\n    return derivative_coeffs",
+          "output_tokens": 132,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/68",
+          "response": "def pluck(arr):\n    \"\"\"\n    \"Given an array representing a branch of a tree that has non-negative integer nodes\n    your task is to pluck one of the nodes and return it.\n    The plucked node should be the node with the smallest even value.\n    If multiple nodes with the same smallest even value are found return the node that has smallest index.\n\n    The plucked node should be returned in a list, [ smalest_value, its index ],\n    If there are no even values or the given array is empty, return [].\n\n    Example 1:\n        Input: [4,2,3]\n        Output: [2, 1]\n        Explanation: 2 has the smallest even value, and 2 has the smallest index.\n\n    Example 2:\n        Input: [1,2,3]\n        Output: [2, 1]\n        Explanation: 2 has the smallest even value, and 2 has the smallest index. \n\n    Example 3:\n        Input: []\n        Output: []\n    \n    Example 4:\n        Input: [5, 0, 3, 0, 4, 2]\n        Output: [0, 1]\n        Explanation: 0 is the smallest value, but  there are two zeros,\n                     so we will choose the first zero, which has the smallest index.\n\n    Constraints:\n        * 1 <= nodes.length <= 10000\n        * 0 <= node.value\n    \"\"\"\n    smallest_value = float('inf')\n    smallest_index = -1\n    for i, node in enumerate(arr):\n        if node % 2 == 0 and node < smallest_value:\n            smallest_value = node\n            smallest_index = i\n    if smallest_value == float('inf'):\n        return []\n    else:\n        return [smallest_value, smallest_index]",
+          "output_tokens": 383,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/70",
+          "response": "def strange_sort_list(lst):\n    if len(lst) == 0:\n        return []\n    sorted_lst = sorted(lst)\n    result = []\n    for i in range(0, len(sorted_lst), 2):\n        result.append(sorted_lst[i])\n        if i + 1 < len(sorted_lst):\n            result.append(sorted_lst[i + 1])\n    return result",
+          "output_tokens": 76,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/71",
+          "response": "def triangle_area(a, b, c):\n    if a + b > c and a + c > b and b + c > a:\n        return round((a * b * c) / (2 * (a + b + c)), 2)\n    else:\n        return -1",
+          "output_tokens": 61,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/77",
+          "response": "def iscube(a):\n    return round(a ** (1. / 3.)) ** 3 == a",
+          "output_tokens": 24,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/86",
+          "response": "def anti_shuffle(s):\n    words = s.split(' ')\n    ordered_words = []\n    for word in words:\n        ordered_word = ''.join(sorted(word))\n        ordered_words.append(ordered_word)\n    return''.join(ordered_words)",
+          "output_tokens": 50,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/87",
+          "response": "def get_row(lst, x):\n    result = []\n    for row in lst:\n        if row:\n            for col in reversed(range(len(row))):\n                if row[col] == x:\n                    result.append((row.index(x), col))\n    result.sort(key=lambda x: x[0])\n    return result",
+          "output_tokens": 63,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/93",
+          "response": "def encode(message):\n    vowels = 'aeiou'\n    encoded_message = ''\n    for char in message:\n        if char.isalpha():\n            if char.isupper():\n                encoded_message += char.lower()\n            else:\n                encoded_message += char.upper()\n            if char in vowels:\n                encoded_message += chr(ord(char) + 2)\n        else:\n            encoded_message += char\n    return encoded_message",
+          "output_tokens": 83,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/97",
+          "response": "def multiply(a, b):\n    return (a % 10) * (b % 10)",
+          "output_tokens": 22,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/103",
+          "response": "def rounded_avg(n, m):\n    if n > m:\n        return -1\n    else:\n        avg = (n + m) / 2\n        return bin(round(avg))",
+          "output_tokens": 40,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/107",
+          "response": "def even_odd_palindrome(n):\n    even_palindromes = 0\n    odd_palindromes = 0\n    for i in range(1, n+1):\n        str_i = str(i)\n        if str_i == str_i[::-1]:\n            if int(str_i) % 2 == 0:\n                even_palindromes += 1\n            else:\n                odd_palindromes += 1\n    return (even_palindromes, odd_palindromes)",
+          "output_tokens": 108,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/108",
+          "response": "def count_nums(arr):\n    count = 0\n    for num in arr:\n        if num > 0:\n            count += 1\n    return count",
+          "output_tokens": 34,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/114",
+          "response": "def minSubArraySum(nums):\n    min_sum = float('inf')\n    current_sum = 0\n    for num in nums:\n        current_sum += num\n        min_sum = min(min_sum, current_sum)\n        current_sum = min(current_sum, 0)\n    return min_sum",
+          "output_tokens": 61,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/129",
+          "response": "def minPath(grid, k):\n    n = len(grid)\n    directions = [(0, 1), (0, -1), (1, 0), (-1, 0)]\n    visited = set()\n    queue = [(0, 0, [grid[0][0]])]\n    while queue:\n        x, y, path = queue.pop(0)\n        if len(path) == k:\n            return path\n        for dx, dy in directions:\n            nx, ny = x + dx, y + dy\n            if 0 <= nx < n and 0 <= ny < n and (nx, ny) not in visited:\n                visited.add((nx, ny))\n                queue.append((nx, ny, path + [grid[nx][ny]]))\n    return None",
+          "output_tokens": 166,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/135",
+          "response": "def can_arrange(arr):\n    \"\"\"Create a function which returns the largest index of an element which\n    is not greater than or equal to the element immediately preceding it. If\n    no such element exists then return -1. The given array will not contain\n    duplicate values.\n\n    Examples:\n    can_arrange([1,2,4,3,5]) = 3\n    can_arrange([1,2,3]) = -1\n    \"\"\"\n    max_index = -1\n    for i in range(1, len(arr)):\n        if arr[i] >= arr[i-1]:\n            max_index = max(max_index, i)\n    return max_index",
+          "output_tokens": 141,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/138",
+          "response": "def is_equal_to_sum_even(n):\n    \"\"\"Evaluate whether the given number n can be written as the sum of exactly 4 positive even numbers\n    Example\n    is_equal_to_sum_even(4) == False\n    is_equal_to_sum_even(6) == False\n    is_equal_to_sum_even(8) == True\n    \"\"\"\n    for i in range(2, n//2 + 1, 2):\n        for j in range(2, (n-i)//2 + 1, 2):\n            for k in range(2, (n-i-j)//2 + 1, 2):\n                for m in range(2, (n-i-j-k)//2 + 1, 2):\n                    if i + j + k + m == n:\n                        return True\n    return False",
+          "output_tokens": 172,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/139",
+          "response": "def special_factorial(n):\n    \"\"\"The Brazilian factorial is defined as:\n    brazilian_factorial(n) = n! * (n-1)! * (n-2)! *... * 1!\n    where n > 0\n\n    For example:\n    >>> special_factorial(4)\n    288\n\n    The function will receive an integer as input and should return the special\n    factorial of this integer.\n    \"\"\"\n    result = 1\n    for i in range(1, n+1):\n        result *= i\n    return result",
+          "output_tokens": 116,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/143",
+          "response": "def words_in_sentence(sentence):\n    words = sentence.split()\n    prime_words = []\n    for word in words:\n        if is_prime(len(word)):\n            prime_words.append(word)\n    return''.join(prime_words)\n\ndef is_prime(n):\n    if n <= 1:\n        return False\n    for i in range(2, n):\n        if n % i == 0:\n            return False\n    return True",
+          "output_tokens": 88,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/148",
+          "response": "def bf(planet1, planet2):\n    planets = [\"Mercury\", \"Venus\", \"Earth\", \"Mars\", \"Jupiter\", \"Saturn\", \"Uranus\", \"Neptune\"]\n    if planet1 not in planets or planet2 not in planets:\n        return ()\n    else:\n        planets_list = planets.copy()\n        planets_list.remove(planet1)\n        planets_list.remove(planet2)\n        planets_list.sort(key=lambda x: planets.index(x))\n        return tuple(planets_list)",
+          "output_tokens": 107,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/149",
+          "response": "def sorted_list_sum(lst):\n    \"\"\"Write a function that accepts a list of strings as a parameter,\n    deletes the strings that have odd lengths from it,\n    and returns the resulted list with a sorted order,\n    The list is always a list of strings and never an array of numbers,\n    and it may contain duplicates.\n    The order of the list should be ascending by length of each word, and you\n    should return the list sorted by that rule.\n    If two words have the same length, sort the list alphabetically.\n    The function should return a list of strings in sorted order.\n    You may assume that all words will have the same length.\n    For example:\n    assert list_sort([\"aa\", \"a\", \"aaa\"]) => [\"aa\"]\n    assert list_sort([\"ab\", \"a\", \"aaa\", \"cd\"]) => [\"ab\", \"cd\"]\n    \"\"\"\n    # Filter out the strings with odd lengths\n    filtered_list = [word for word in lst if len(word) % 2 == 0]\n    \n    # Sort the list by length of each word\n    sorted_list = sorted(filtered_list, key=lambda word: (len(word), word))\n    \n    return sorted_list",
+          "output_tokens": 248,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/151",
+          "response": "def double_the_difference(lst):\n    result = 0\n    for num in lst:\n        if isinstance(num, int) and num > 0:\n            result += num**2\n    return result",
+          "output_tokens": 42,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/152",
+          "response": "def compare(game,guess):\n    \"\"\"I think we all remember that feeling when the result of some long-awaited\n    event is finally known. The feelings and thoughts you have at that moment are\n    definitely worth noting down and comparing.\n    Your task is to determine if a person correctly guessed the results of a number of matches.\n    You are given two arrays of scores and guesses of equal length, where each index shows a match. \n    Return an array of the same length denoting how far off each guess was. If they have guessed correctly,\n    the value is 0, and if not, the value is the absolute difference between the guess and the score.\n    \n    \n    example:\n\n    compare([1,2,3,4,5,1],[1,2,3,4,2,-2]) -> [0,0,0,0,3,3]\n    compare([0,5,0,0,0,4],[4,1,1,0,0,-2]) -> [4,4,1,0,0,6]\n    \"\"\"\n    result = []\n    for i in range(len(game)):\n        result.append(abs(game[i]-guess[i]))\n    return result",
+          "output_tokens": 250,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/155",
+          "response": "def even_odd_count(num):\n    \"\"\"Given an integer. return a tuple that has the number of even and odd digits respectively.\n\n     Example:\n        even_odd_count(-12) ==> (1, 1)\n        even_odd_count(123) ==> (1, 2)\n    \"\"\"\n    num_str = str(num)\n    even_count = 0\n    odd_count = 0\n    for digit in num_str:\n        if int(digit) % 2 == 0:\n            even_count += 1\n        else:\n            odd_count += 1\n    return (even_count, odd_count)",
+          "output_tokens": 127,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/156",
+          "response": "def int_to_mini_roman(number):\n    roman_numerals = {\n        1000:'m',\n        900: 'cm',\n        500: 'd',\n        400: 'cd',\n        100: 'c',\n        90: 'xc',\n        50: 'l',\n        40: 'xl',\n        10: 'x',\n        9: 'ix',\n        5: 'v',\n        4: 'iv',\n        1: 'i'\n    }\n    result = ''\n    for value, numeral in roman_numerals.items():\n        while number >= value:\n            result += numeral\n            number -= value\n    return result.lower()",
+          "output_tokens": 145,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/161",
+          "response": "def solve(s):\n    \"\"\"You are given a string s.\n    if s[i] is a letter, reverse its case from lower to upper or vise versa, \n    otherwise keep it as it is.\n    If the string contains no letters, reverse the string.\n    The function should return the resulted string.\n    Examples\n    solve(\"1234\") = \"4321\"\n    solve(\"ab\") = \"AB\"\n    solve(\"#a@C\") = \"#A@c\"\n    \"\"\"\n    result = \"\"\n    for c in s:\n        if c.isalpha():\n            result += c.swapcase()\n        else:\n            result += c\n    return result",
+          "output_tokens": 136,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/163",
+          "response": "def generate_integers(a, b):\n    result = []\n    for i in range(a, b+1):\n        if i % 2 == 0:\n            result.append(i)\n    return result",
+          "output_tokens": 42,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "debug/mean_empty",
+          "response": "def mean(xs):\n    if len(xs) == 0:\n        return 0\n    else:\n        return sum(xs) / len(xs)",
+          "output_tokens": 31,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/even",
+          "response": "def is_even(n):\n    return n % 2 == 0",
+          "output_tokens": 15,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/mutable_default",
+          "response": "def append_item(x, items=None):\n    if items is None:\n        items = []\n    items.append(x)\n    return items",
+          "output_tokens": 27,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/off_by_one",
+          "response": "def factorial(n):\n    if n < 0:\n        raise ValueError(\"n must be a nonnegative integer\")\n    result = 1\n    for i in range(1, n+1):\n        result *= i\n    return result",
+          "output_tokens": 50,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/nested_alias",
+          "response": "def grid(rows, cols):\n    return [[0] * cols for _ in range(rows)]",
+          "output_tokens": 20,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/missing_key",
+          "response": "def counts(words):\n    d = {}\n    for w in words:\n        if w not in d:\n            d[w] = 1\n        else:\n            d[w] += 1\n    return d",
+          "output_tokens": 44,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/binary_search",
+          "response": "def binary_search(a, target):\n    lo = 0\n    hi = len(a) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if a[mid] == target:\n            return mid\n        elif a[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1",
+          "output_tokens": 85,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/remove_items",
+          "response": "def remove_negatives(xs):\n    return [x for x in xs if x >= 0]",
+          "output_tokens": 21,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/integer_division",
+          "response": "def percentage(part, total):\n    if total == 0:\n        return 0.0\n    return (part / total) * 100",
+          "output_tokens": 31,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/string_case",
+          "response": "def unique_words(text):\n    words = set(text.lower().split())\n    return sorted(list(words))",
+          "output_tokens": 21,
+          "hit_cap": false,
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "humaneval": {
+          "total": 50,
+          "graded": 50,
+          "passed": 23,
+          "pass_at_1": 0.46,
+          "cap_count": 0,
+          "median_tokens": 104.0
+        },
+        "debug": {
+          "total": 10,
+          "graded": 10,
+          "passed": 10,
+          "pass_at_1": 1.0,
+          "cap_count": 0,
+          "median_tokens": 29.0
+        }
+      }
+    },
+    "checkpoint-2853": {
+      "rows": [
+        {
+          "task_id": "HumanEval/1",
+          "response": "from typing import List\n\ndef separate_paren_groups(paren_string: str) -> List[str]:\n    \"\"\" Input to this function is a string containing multiple groups of nested parentheses. Your goal is to\n    separate those group into separate strings and return the list of those.\n    Separate groups are balanced (each open brace is properly closed) and not nested within each other\n    Ignore any spaces in the input string.\n    >>> separate_paren_groups('( ) (( )) (( )( ))')\n    ['()', '(())', '(()())']\n    \"\"\"\n    stack = []\n    result = []\n    for char in paren_string:\n        if char == '(':\n            stack.append(char)\n        elif char == ')':\n            stack.pop()\n            result.append(char)\n    return result",
+          "output_tokens": 154,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/5",
+          "response": "from typing import List\n\ndef intersperse(numbers: List[int], delimeter: int) -> List[int]:\n    \"\"\" Insert a number 'delimeter' between every two consecutive elements of input list `numbers'\n    >>> intersperse([], 4)\n    []\n    >>> intersperse([1, 2, 3], 4)\n    [1, 4, 2, 4, 3]\n    \"\"\"\n    result = []\n    for i, num in enumerate(numbers):\n        if i > 0:\n            result.append(delimeter)\n        result.append(num)\n    return result",
+          "output_tokens": 121,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/6",
+          "response": "from typing import List\n\ndef parse_nested_parens(paren_string: str) -> List[int]:\n    \"\"\" Input to this function is a string represented multiple groups for nested parentheses separated by spaces.\n    For each of the group, output the deepest level of nesting of parentheses.\n    E.g. (()()) has maximum two levels of nesting while ((())) has three.\n\n    >>> parse_nested_parens('(()()) ((())) () ((())()())')\n    [2, 3, 1, 3]\n    \"\"\"\n    result = []\n    current_level = 0\n    for char in paren_string:\n        if char == '(':\n            current_level += 1\n        elif char == ')':\n            current_level -= 1\n        result.append(current_level)\n    return result",
+          "output_tokens": 160,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/7",
+          "response": "from typing import List\n\ndef filter_by_substring(strings: List[str], substring: str) -> List[str]:\n    \"\"\" Filter an input list of strings only for ones that contain given substring\n    >>> filter_by_substring([], 'a')\n    []\n    >>> filter_by_substring(['abc', 'bacd', 'cde', 'array'], 'a')\n    ['abc', 'bacd', 'array']\n    \"\"\"\n    return [s for s in strings if substring in s]",
+          "output_tokens": 101,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/8",
+          "response": "from typing import List, Tuple\n\ndef sum_product(numbers: List[int]) -> Tuple[int, int]:\n    \"\"\" For a given list of integers, return a tuple consisting of a sum and a product of all the integers in a list.\n    Empty sum should be equal to 0 and empty product should be equal to 1.\n    >>> sum_product([])\n    (0, 1)\n    >>> sum_product([1, 2, 3, 4])\n    (10, 24)\n    \"\"\"\n    if not numbers:\n        return 0, 1\n    sum_val = 0\n    product_val = 1\n    for num in numbers:\n        sum_val += num\n        product_val *= num\n    return sum_val, product_val",
+          "output_tokens": 157,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/12",
+          "response": "from typing import List, Optional\n\ndef longest(strings: List[str]) -> Optional[str]:\n    \"\"\" Out of list of strings, return the longest one. Return the first one in case of multiple\n    strings of the same length. Return None in case the input list is empty.\n    >>> longest([])\n\n    >>> longest(['a', 'b', 'c'])\n    'a'\n    >>> longest(['a', 'bb', 'ccc'])\n    'ccc'\n    \"\"\"\n    if not strings:\n        return None\n    return strings[0] if len(strings[0]) >= len(strings[1]) else strings[1]",
+          "output_tokens": 129,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/15",
+          "response": "def string_sequence(n: int) -> str:\n    \"\"\" Return a string containing space-delimited numbers starting from 0 upto n inclusive.\n    >>> string_sequence(0)\n    '0'\n    >>> string_sequence(5)\n    '0 1 2 3 4 5'\n    \"\"\"\n    return''.join(str(i) for i in range(n+1))",
+          "output_tokens": 79,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/22",
+          "response": "from typing import List, Any\n\ndef filter_integers(values: List[Any]) -> List[int]:\n    \"\"\" Filter given list of any python values only for integers\n    >>> filter_integers(['a', 3.14, 5])\n    [5]\n    >>> filter_integers([1, 2, 3, 'abc', {}, []])\n    [1, 2, 3]\n    \"\"\"\n    return [x for x in values if isinstance(x, int)]",
+          "output_tokens": 100,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/23",
+          "response": "def strlen(string: str) -> int:\n    \"\"\" Return length of given string\n    >>> strlen('')\n    0\n    >>> strlen('abc')\n    3\n    \"\"\"\n    return len(string)",
+          "output_tokens": 43,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/26",
+          "response": "from typing import List\n\ndef remove_duplicates(numbers: List[int]) -> List[int]:\n    \"\"\" From a list of integers, remove all elements that occur more than once.\n    Keep order of elements left the same as in the input.\n    >>> remove_duplicates([1, 2, 3, 2, 4])\n    [1, 3, 4]\n    \"\"\"\n    seen = set()\n    result = []\n    for num in numbers:\n        if num not in seen:\n            seen.add(num)\n            result.append(num)\n    return result",
+          "output_tokens": 114,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/28",
+          "response": "from typing import List\n\ndef concatenate(strings: List[str]) -> str:\n    \"\"\" Concatenate list of strings into a single string\n    >>> concatenate([])\n    ''\n    >>> concatenate(['a', 'b', 'c'])\n    'abc'\n    \"\"\"\n    return ''.join(strings)",
+          "output_tokens": 58,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/33",
+          "response": "def sort_third(l: list):\n    \"\"\"This function takes a list l and returns a list l' such that\n    l' is identical to l in the indicies that are not divisible by three, while its values at the indicies that are divisible by three are equal\n    to the values of the corresponding indicies of l, but sorted.\n    >>> sort_third([1, 2, 3])\n    [1, 2, 3]\n    >>> sort_third([5, 6, 3, 4, 8, 9, 2])\n    [2, 6, 3, 4, 8, 9, 5]\n    \"\"\"\n    l_sorted = sorted(l[::3])\n    return l[:3] + l_sorted + l[3::3]",
+          "output_tokens": 171,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/35",
+          "response": "def max_element(l: list):\n    \"\"\"Return maximum element in the list.\n    >>> max_element([1, 2, 3])\n    3\n    >>> max_element([5, 3, -5, 2, -3, 3, 9, 0, 123, 1, -10])\n    123\n    \"\"\"\n    if len(l) == 0:\n        return None\n    max_val = l[0]\n    for val in l:\n        if val > max_val:\n            max_val = val\n    return max_val",
+          "output_tokens": 121,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/39",
+          "response": "def prime_fib(n: int):\n    \"\"\"\n    prime_fib returns n-th number that is a Fibonacci number and it's also prime.\n    >>> prime_fib(1)\n    2\n    >>> prime_fib(2)\n    3\n    >>> prime_fib(3)\n    5\n    >>> prime_fib(4)\n    13\n    >>> prime_fib(5)\n    89\n    \"\"\" \n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return b",
+          "output_tokens": 125,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/40",
+          "response": "def triples_sum_to_zero(l: list):\n    seen = set()\n    for x in l:\n        for y in l:\n            if x!= y:\n                z = -x - y\n                if z in seen:\n                    return True\n                seen.add(z)\n    return False",
+          "output_tokens": 59,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/44",
+          "response": "def change_base(x: int, base: int):\n    \"\"\"Change numerical base of input number x to base.\n    return string representation after the conversion.\n    base numbers are less than 10.\n    >>> change_base(8, 3)\n    '22'\n    >>> change_base(8, 2)\n    '1000'\n    >>> change_base(7, 2)\n    '111'\n    \"\"\"\n    if x == 0:\n        return '0'\n    digits = []\n    while x > 0:\n        digits.append(str(x % base))\n        x //= base\n    return ''.join(digits[::-1])",
+          "output_tokens": 130,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/45",
+          "response": "def triangle_area(a, h):\n    \"\"\"Given length of a side and high return area for a triangle.\n    >>> triangle_area(5, 3)\n    7.5\n    \"\"\"\n    return 0.5 * a * h",
+          "output_tokens": 51,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/48",
+          "response": "def is_palindrome(text: str):\n    \"\"\"\n    Checks if given string is a palindrome\n    >>> is_palindrome('')\n    True\n    >>> is_palindrome('aba')\n    True\n    >>> is_palindrome('aaaaa')\n    True\n    >>> is_palindrome('zbcd')\n    False\n    \"\"\"\n    return text == text[::-1]",
+          "output_tokens": 74,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/50",
+          "response": "def decode_shift(s: str):\n    \"\"\"\n    takes as input string encoded with encode_shift function. Returns decoded string.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) - 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])",
+          "output_tokens": 59,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/55",
+          "response": "def fib(n: int):\n    \"\"\"Return n-th Fibonacci number.\n    >>> fib(10)\n    55\n    >>> fib(1)\n    1\n    >>> fib(8)\n    21\n    \"\"\"\n    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n    else:\n        return fib(n-1) + fib(n-2)",
+          "output_tokens": 87,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/56",
+          "response": "def correct_bracketing(brackets: str):\n    stack = []\n    for bracket in brackets:\n        if bracket == \"<\":\n            stack.append(bracket)\n        elif bracket == \">\":\n            if not stack:\n                return False\n            stack.pop()\n    return not stack",
+          "output_tokens": 56,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/57",
+          "response": "def monotonic(l: list):\n    \"\"\"Return True is list elements are monotonically increasing or decreasing.\n    >>> monotonic([1, 2, 4, 20])\n    True\n    >>> monotonic([1, 20, 4, 10])\n    False\n    >>> monotonic([4, 1, 0, -10])\n    True\n    \"\"\"\n    return all(l[i] <= l[i+1] for i in range(len(l)-1)) or all(l[i] >= l[i+1] for i in range(len(l)-1))",
+          "output_tokens": 123,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/58",
+          "response": "def common(l1: list, l2: list):\n    \"\"\"Return sorted unique common elements for two lists.\n    >>> common([1, 4, 3, 34, 653, 2, 5], [5, 7, 1, 5, 9, 653, 121])\n    [1, 5, 653]\n    >>> common([5, 3, 2, 8], [3, 2])\n    [2, 3]\n\n    \"\"\"\n    return sorted(list(set(l1) & set(l2)))",
+          "output_tokens": 122,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/59",
+          "response": "def largest_prime_factor(n: int):\n    \"\"\"Return the largest prime factor of n. Assume n > 1 and is not a prime.\n    >>> largest_prime_factor(13195)\n    29\n    >>> largest_prime_factor(2048)\n    2\n    \"\"\"\n    i = 2\n    while i * i <= n:\n        if n % i:\n            i += 1\n        else:\n            n //= i\n    return n",
+          "output_tokens": 95,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/62",
+          "response": "def derivative(xs: list):\n    \"\"\" xs represent coefficients of a polynomial.\n    xs[0] + xs[1] * x + xs[2] * x^2 +....\n     Return derivative of this polynomial in the same form.\n    >>> derivative([3, 1, 2, 4, 5])\n    [1, 4, 12, 20]\n    >>> derivative([1, 2, 3])\n    [2, 6]\n    \"\"\"\n    return [xs[i+1] * (i+1) for i in range(len(xs)-1)]",
+          "output_tokens": 126,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/68",
+          "response": "def pluck(arr):\n    \"\"\"\n    \"Given an array representing a branch of a tree that has non-negative integer nodes\n    your task is to pluck one of the nodes and return it.\n    The plucked node should be the node with the smallest even value.\n    If multiple nodes with the same smallest even value are found return the node that has smallest index.\n\n    The plucked node should be returned in a list, [ smalest_value, its index ],\n    If there are no even values or the given array is empty, return [].\n\n    Example 1:\n        Input: [4,2,3]\n        Output: [2, 1]\n        Explanation: 2 has the smallest even value, and 2 has the smallest index.\n\n    Example 2:\n        Input: [1,2,3]\n        Output: [2, 1]\n        Explanation: 2 has the smallest even value, and 2 has the smallest index. \n\n    Example 3:\n        Input: []\n        Output: []\n    \n    Example 4:\n        Input: [5, 0, 3, 0, 4, 2]\n        Output: [0, 1]\n        Explanation: 0 is the smallest value, but  there are two zeros,\n                     so we will choose the first zero, which has the smallest index.\n\n    Constraints:\n        * 1 <= nodes.length <= 10000\n        * 0 <= node.value\n    \"\"\"\n    smallest_value = float('inf')\n    smallest_index = -1\n    for i, node in enumerate(arr):\n        if node % 2 == 0 and node < smallest_value:\n            smallest_value = node\n            smallest_index = i\n    if smallest_value == float('inf'):\n        return []\n    else:\n        return [smallest_value, smallest_index]",
+          "output_tokens": 383,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/70",
+          "response": "def strange_sort_list(lst):\n    ''' \n    Given list of integers, return list in strange order.\n    Strange sorting, is when you start with the minimum value,\n    then maximum of the remaining integers, then minimum and so on.\n\n    Examples:\n    strange_sort_list([1, 2, 3, 4]) == [1, 4, 2, 3]\n    strange_sort_list([5, 5, 5, 5]) == [5, 5, 5, 5]\n    strange_sort_list([]) == []\n    '''\n    sorted_list = sorted(lst)\n    result = []\n    while sorted_list:\n        result.append(sorted_list.pop(0))\n        if sorted_list:\n            sorted_list.pop(len(sorted_list)-1)\n    return result",
+          "output_tokens": 163,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/71",
+          "response": "def triangle_area(a, b, c):\n    if a + b > c and a + c > b and b + c > a:\n        return round((a + b + c) * 0.5, 2)\n    else:\n        return -1",
+          "output_tokens": 56,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/77",
+          "response": "def iscube(a):\n    return round(a ** (1. / 3.)) ** 3 == a",
+          "output_tokens": 24,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/86",
+          "response": "def anti_shuffle(s):\n    words = s.split(' ')\n    ordered_words = []\n    for word in words:\n        ordered_word = ''.join(sorted(word))\n        ordered_words.append(ordered_word)\n    return''.join(ordered_words)",
+          "output_tokens": 50,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/87",
+          "response": "def get_row(lst, x):\n    result = []\n    for row in lst:\n        if len(row) > 0:\n            result.append((row.index(x), len(row)-1))\n    result.sort(key=lambda x: x[0])\n    result.sort(key=lambda x: x[1], reverse=True)\n    return result",
+          "output_tokens": 68,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/93",
+          "response": "def encode(message):\n    vowels = 'aeiou'\n    encoded_message = ''\n    for char in message:\n        if char.isalpha():\n            if char.isupper():\n                encoded_char = chr(ord(char) + 32)\n            else:\n                encoded_char = chr(ord(char) - 32)\n            if char in vowels:\n                encoded_char = chr(ord(char) + 2)\n            encoded_message += encoded_char\n        else:\n            encoded_message += char\n    return encoded_message",
+          "output_tokens": 100,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/97",
+          "response": "def multiply(a, b):\n    return (a % 10) * (b % 10)",
+          "output_tokens": 22,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/103",
+          "response": "def rounded_avg(n, m):\n    if n > m:\n        return -1\n    else:\n        avg = (n + m) // 2\n        return bin(int(round(avg)))",
+          "output_tokens": 41,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/107",
+          "response": "def even_odd_palindrome(n):\n    even_palindromes = []\n    odd_palindromes = []\n    for i in range(1, n+1):\n        str_i = str(i)\n        if str_i == str_i[::-1]:\n            if int(str_i) % 2 == 0:\n                even_palindromes.append(i)\n            else:\n                odd_palindromes.append(i)\n    return (len(even_palindromes), len(odd_palindromes))",
+          "output_tokens": 106,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/108",
+          "response": "def count_nums(arr):\n    count = 0\n    for num in arr:\n        if num > 0:\n            sum = 0\n            while num > 0:\n                sum += num % 10\n                num //= 10\n            if sum > 0:\n                count += 1\n    return count",
+          "output_tokens": 68,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/114",
+          "response": "def minSubArraySum(nums):\n    min_sum = float('inf')\n    curr_sum = 0\n    for num in nums:\n        curr_sum += num\n        min_sum = min(min_sum, curr_sum)\n        curr_sum = min(curr_sum, 0)\n    return min_sum",
+          "output_tokens": 61,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/129",
+          "response": "def minPath(grid, k):\n    rows, cols = len(grid), len(grid[0])\n    directions = [(0, 1), (0, -1), (1, 0), (-1, 0)]\n    visited = set()\n    queue = [(0, 0, [grid[0][0]])]\n    while queue:\n        r, c, path = queue.pop(0)\n        if len(path) == k:\n            return path\n        for dr, dc in directions:\n            nr, nc = r + dr, c + dc\n            if 0 <= nr < rows and 0 <= nc < cols and (nr, nc) not in visited:\n                queue.append((nr, nc, path + [grid[nr][nc]]))\n                visited.add((nr, nc))\n    return []",
+          "output_tokens": 173,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/135",
+          "response": "def can_arrange(arr):\n    \"\"\"Create a function which returns the largest index of an element which\n    is not greater than or equal to the element immediately preceding it. If\n    no such element exists then return -1. The given array will not contain\n    duplicate values.\n\n    Examples:\n    can_arrange([1,2,4,3,5]) = 3\n    can_arrange([1,2,3]) = -1\n    \"\"\"\n    max_index = -1\n    for i in range(1, len(arr)):\n        if arr[i] >= arr[i-1]:\n            max_index = max(max_index, i)\n    return max_index",
+          "output_tokens": 141,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/138",
+          "response": "def is_equal_to_sum_even(n):\n    \"\"\"Evaluate whether the given number n can be written as the sum of exactly 4 positive even numbers\n    Example\n    is_equal_to_sum_even(4) == False\n    is_equal_to_sum_even(6) == False\n    is_equal_to_sum_even(8) == True\n    \"\"\"\n    for i in range(2, n//2 + 1, 2):\n        for j in range(2, (n-i)/2 + 1, 2):\n            for k in range(2, (n-i-j)/2 + 1, 2):\n                for m in range(2, (n-i-j-k)/2 + 1, 2):\n                    if i + j + k + m == n:\n                        return True\n    return False",
+          "output_tokens": 172,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/139",
+          "response": "def special_factorial(n):\n    \"\"\"The Brazilian factorial is defined as:\n    brazilian_factorial(n) = n! * (n-1)! * (n-2)! *... * 1!\n    where n > 0\n\n    For example:\n    >>> special_factorial(4)\n    288\n\n    The function will receive an integer as input and should return the special\n    factorial of this integer.\n    \"\"\"\n    if n == 0:\n        return 1\n    else:\n        return n * special_factorial(n-1)",
+          "output_tokens": 116,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/143",
+          "response": "def words_in_sentence(sentence):\n    words = sentence.split()\n    prime_words = []\n    for word in words:\n        if is_prime(len(word)):\n            prime_words.append(word)\n    return''.join(prime_words)\n\ndef is_prime(n):\n    if n <= 1:\n        return False\n    for i in range(2, n):\n        if n % i == 0:\n            return False\n    return True",
+          "output_tokens": 88,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/148",
+          "response": "def bf(planet1, planet2):\n    planets = [\"Mercury\", \"Venus\", \"Earth\", \"Mars\", \"Jupiter\", \"Saturn\", \"Uranus\", \"Neptune\"]\n    if planet1 not in planets or planet2 not in planets:\n        return ()\n    else:\n        planets_list = [planet for planet in planets if planet in (planet1, planet2)]\n        planets_list.remove(planet1)\n        planets_list.remove(planet2)\n        planets_list.sort(key=lambda x: planets.index(x))\n        return tuple(planets_list)",
+          "output_tokens": 120,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/149",
+          "response": "def sorted_list_sum(lst):\n    \"\"\"Write a function that accepts a list of strings as a parameter,\n    deletes the strings that have odd lengths from it,\n    and returns the resulted list with a sorted order,\n    The list is always a list of strings and never an array of numbers,\n    and it may contain duplicates.\n    The order of the list should be ascending by length of each word, and you\n    should return the list sorted by that rule.\n    If two words have the same length, sort the list alphabetically.\n    The function should return a list of strings in sorted order.\n    You may assume that all words will have the same length.\n    For example:\n    assert list_sort([\"aa\", \"a\", \"aaa\"]) => [\"aa\"]\n    assert list_sort([\"ab\", \"a\", \"aaa\", \"cd\"]) => [\"ab\", \"cd\"]\n    \"\"\"\n    # Filter out the strings with odd lengths\n    filtered_list = [word for word in lst if len(word) % 2 == 0]\n    \n    # Sort the list by length and then alphabetically\n    sorted_list = sorted(filtered_list, key=lambda word: (len(word), word))\n    \n    return sorted_list",
+          "output_tokens": 249,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/151",
+          "response": "def double_the_difference(lst):\n    result = 0\n    for num in lst:\n        if isinstance(num, int) and num > 0:\n            result += num**2\n    return result",
+          "output_tokens": 42,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/152",
+          "response": "def compare(game,guess):\n    \"\"\"I think we all remember that feeling when the result of some long-awaited\n    event is finally known. The feelings and thoughts you have at that moment are\n    definitely worth noting down and comparing.\n    Your task is to determine if a person correctly guessed the results of a number of matches.\n    You are given two arrays of scores and guesses of equal length, where each index shows a match. \n    Return an array of the same length denoting how far off each guess was. If they have guessed correctly,\n    the value is 0, and if not, the value is the absolute difference between the guess and the score.\n    \n    \n    example:\n\n    compare([1,2,3,4,5,1],[1,2,3,4,2,-2]) -> [0,0,0,0,3,3]\n    compare([0,5,0,0,0,4],[4,1,1,0,0,-2]) -> [4,4,1,0,0,6]\n    \"\"\"\n    result = []\n    for i in range(len(game)):\n        result.append(abs(game[i]-guess[i]))\n    return result",
+          "output_tokens": 250,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "HumanEval/155",
+          "response": "def even_odd_count(num):\n    \"\"\"Given an integer. return a tuple that has the number of even and odd digits respectively.\n\n     Example:\n        even_odd_count(-12) ==> (1, 1)\n        even_odd_count(123) ==> (1, 2)\n    \"\"\"\n    num_str = str(num)\n    even_count = 0\n    odd_count = 0\n    for digit in num_str:\n        if int(digit) % 2 == 0:\n            even_count += 1\n        else:\n            odd_count += 1\n    return (even_count, odd_count)",
+          "output_tokens": 127,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/156",
+          "response": "def int_to_mini_roman(number):\n    \"\"\"\n    Given a positive integer, obtain its roman numeral equivalent as a string,\n    and return it in lowercase.\n    Restrictions: 1 <= num <= 1000\n\n    Examples:\n    >>> int_to_mini_roman(19) == 'xix'\n    >>> int_to_mini_roman(152) == 'clii'\n    >>> int_to_mini_roman(426) == 'cdxxvi'\n    \"\"\"\n    roman_numerals = {\n        1000:'m',\n        900: 'cm',\n        500: 'd',\n        400: 'cd',\n        100: 'c',\n        90: 'xc',\n        50: 'l',\n        40: 'xl',\n        10: 'x',\n        9: 'ix',\n        1: 'i'\n    }\n    result = ''\n    for value, numeral in roman_numerals.items():\n        while number >= value:\n            result += numeral\n            number -= value\n    return result.lower()",
+          "output_tokens": 218,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/161",
+          "response": "def solve(s):\n    \"\"\"You are given a string s.\n    if s[i] is a letter, reverse its case from lower to upper or vise versa, \n    otherwise keep it as it is.\n    If the string contains no letters, reverse the string.\n    The function should return the resulted string.\n    Examples\n    solve(\"1234\") = \"4321\"\n    solve(\"ab\") = \"AB\"\n    solve(\"#a@C\") = \"#A@c\"\n    \"\"\"\n    result = \"\"\n    for c in s:\n        if c.isalpha():\n            result += c.swapcase()\n        else:\n            result += c\n    return result[::-1]",
+          "output_tokens": 139,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "HumanEval/163",
+          "response": "def generate_integers(a, b):\n    result = []\n    for i in range(a, b+1):\n        for digit in str(i):\n            if int(digit) % 2 == 0:\n                result.append(i)\n    return result",
+          "output_tokens": 52,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "debug/mean_empty",
+          "response": "def mean(xs):\n    if len(xs) == 0:\n        return 0\n    else:\n        return sum(xs) / len(xs)",
+          "output_tokens": 31,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/even",
+          "response": "def is_even(n):\n    return n % 2 == 0",
+          "output_tokens": 15,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/mutable_default",
+          "response": "def append_item(x, items=None):\n    if items is None:\n        items = []\n    items.append(x)\n    return items",
+          "output_tokens": 27,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/off_by_one",
+          "response": "def factorial(n):\n    if n < 0:\n        return \"Error: factorial is not defined for negative numbers\"\n    elif n == 0:\n        return 1\n    else:\n        result = 1\n        for i in range(1, n):\n            result *= i\n        return result",
+          "output_tokens": 64,
+          "hit_cap": false,
+          "status": "failed_tests_or_runtime"
+        },
+        {
+          "task_id": "debug/nested_alias",
+          "response": "def grid(rows, cols):\n    return [[0] * cols for _ in range(rows)]",
+          "output_tokens": 20,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/missing_key",
+          "response": "def counts(words):\n    d = {}\n    for w in words:\n        if w not in d:\n            d[w] = 1\n        else:\n            d[w] += 1\n    return d",
+          "output_tokens": 44,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/binary_search",
+          "response": "def binary_search(a, target):\n    lo = 0\n    hi = len(a) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if a[mid] == target:\n            return mid\n        elif a[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1",
+          "output_tokens": 85,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/remove_items",
+          "response": "def remove_negatives(xs):\n    return [x for x in xs if x >= 0]",
+          "output_tokens": 21,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/integer_division",
+          "response": "def percentage(part, total):\n    if total == 0:\n        return 0.0\n    return (part / total) * 100",
+          "output_tokens": 31,
+          "hit_cap": false,
+          "status": "pass"
+        },
+        {
+          "task_id": "debug/string_case",
+          "response": "def unique_words(text):\n    words = set(text.lower().split())\n    return sorted(list(words))",
+          "output_tokens": 21,
+          "hit_cap": false,
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "humaneval": {
+          "total": 50,
+          "graded": 50,
+          "passed": 22,
+          "pass_at_1": 0.44,
+          "cap_count": 0,
+          "median_tokens": 110.0
+        },
+        "debug": {
+          "total": 10,
+          "graded": 10,
+          "passed": 9,
+          "pass_at_1": 0.9,
+          "cap_count": 0,
+          "median_tokens": 29.0
+        }
+      }
+    }
+  },
+  "started_at": "2026-12-13T17:59:55.636039+00:00",
+  "completed_at": "2026-12-13T18:30:38.419320+00:00"
 }

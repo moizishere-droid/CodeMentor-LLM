@@ -1,7 +1,9 @@
+# Local development, Modal CLI, tests and code checks
 -r requirements.txt
+modal
 pytest>=8,<10
+httpx
 ruff
 mypy
 pandas-stubs
 types-requests
-playwright

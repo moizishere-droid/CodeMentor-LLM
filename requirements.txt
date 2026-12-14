@@ -1,2 +1,10 @@
--r backend/requirements.txt
--r frontend/requirements.txt
+# CodeMentor CPU application dependencies (FastAPI + Streamlit)
+fastapi
+uvicorn
+pydantic>=2,<3
+sqlalchemy>=2,<3
+python-dotenv==1.0.1
+requests>=2.32.2
+streamlit==1.45.1
+pandas>=2,<3
+pyarrow>=7,<20

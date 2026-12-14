@@ -28,7 +28,7 @@ def load_model():
     print(f"Endpoint: {MODAL_ENDPOINT}")
 
 
-def generate_response(prompt: str, max_new_tokens: int = 512) -> dict:
+def generate_response(prompt: str, max_new_tokens: int = 512, history=None) -> dict:
     """
     Generate response using Modal serverless GPU endpoint.
     Args:
@@ -46,7 +46,8 @@ def generate_response(prompt: str, max_new_tokens: int = 512) -> dict:
 
     payload = {
         "prompt": prompt,
-        "max_new_tokens": max_new_tokens
+        "max_new_tokens": max_new_tokens,
+        **({"history": history} if history else {})
     }
 
     try:
@@ -86,7 +87,7 @@ def generate_response(prompt: str, max_new_tokens: int = 512) -> dict:
         }
 
 
-def stream_generate_response(prompt: str, max_new_tokens: int = 512):
+def stream_generate_response(prompt: str, max_new_tokens: int = 512, history=None):
     """Yield text chunks streamed from the Modal inference endpoint."""
     response = requests.post(
         MODAL_ENDPOINT,
@@ -94,6 +95,7 @@ def stream_generate_response(prompt: str, max_new_tokens: int = 512):
             "prompt": prompt,
             "max_new_tokens": max_new_tokens,
             "stream": True,
+            **({"history": history} if history else {}),
         },
         stream=True,
         timeout=(30, 180),

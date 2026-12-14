@@ -1,0 +1,17 @@
+# Allow only the CPU app build inputs, never the local data or credentials.
+**
+!requirements.txt
+!backend/
+!backend/api/
+!backend/api/*.py
+!frontend/
+!frontend/app.py
+!frontend/ui/
+!frontend/ui/**
+**/__pycache__/
+**/*.pyc
+**/.git
+**/.env
+**/.env.*
+**/*.db
+**/*.db-*

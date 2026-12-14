@@ -1,45 +1,35 @@
-# Phase 10 — LoRA Adapter Configuration
+# Phase 10 · LoRA configuration
 
-## Goal
-Apply LoRA adapter to quantized meta-llama/Llama-3.2-3B-Instruct
-for parameter efficient fine-tuning.
+**Project** CodeMentor-LLM · **Author** Abdul Moiz
 
-## LoRA Config
-- r (rank)       : 16
-- lora_alpha     : 32
-- target_modules : q_proj, k_proj, v_proj, o_proj
-- lora_dropout   : 0.05
-- bias           : none
-- task_type      : CAUSAL_LM
+**Phase status:** LoRA architecture unchanged; no rank sweep.
 
-## Trainable Parameters
-- Trainable params : 9,175,040
-- Total params     : 3,221,924,864
-- Trainable %      : 0.2848
-- Frozen params    : 99.71% (base model weights)
+## 1. Objective and tools
 
-## Why These Target Modules
-- q_proj — query projection — learns what to attend to
-- k_proj — key projection — learns what to compare against
-- v_proj — value projection — learns what information to extract
-- o_proj — output projection — learns how to combine attention
+Keep LoRA architecture fixed to isolate the effect of corrected loss labels.
 
-## Why r=16 and alpha=32
-- r=16 — good balance between capacity and efficiency
-- alpha=32 — scaling factor = alpha/r = 2.0
-- Higher alpha = stronger LoRA influence on model output
-- r=16 is a practical capacity and memory compromise in this project; no rank sweep establishes it as optimal.
+Rank 16, alpha 32 (scale two), dropout 0.05, no bias, attention q/k/v/o projections. Frozen quantized base plus trainable low-rank adapter reduces memory demand. Keep the rank and projection choice fixed initially to isolate the corrected label objective. Compare model outputs before choosing larger rank. Architecture and configuration: `backend/src/train_sft.py`.
 
-## Checkpoint Test
-- adapter_model.safetensors — LoRA adapter weights
-- adapter_config.json — LoRA configuration
-- Only adapter files saved — not full 6GB model
+## 2. Key values and verification
 
-## QLoRA Summary
-- Base model frozen in 4-bit (2.05 GB)
-- LoRA adapters trainable (~100 MB)
-- Total memory: 2.78 GB
-- Free for training: 11.78 GB
+| Setting / measure | Verified value or planned target |
+| --- | --- |
+| Rank | 16 |
+| Alpha | 32 |
+| Alpha/rank | 2 |
+| Dropout | 0.05 |
+| Target projections | q_proj, k_proj, v_proj, o_proj |
+| Bias | none |
+| Task | CAUSAL_LM |
 
-## Source File
-- backend/src/config.py
+## 3. Decision rationale
+
+| Decision | Implementation reason and evidence |
+| --- | --- |
+| Rank 16; alpha 32 | Scale 2; fixed capacity lets us attribute change to loss objective rather than rank sweep. |
+| q/k/v/o attention projections | Adapt attention routing and information extraction with small trainable matrices. |
+| Frozen base, dropout .05 | Lower optimizer memory; regularization, not proof of optimal hyperparameters. |
+
+## 4. Saved outputs
+
+`backend/src/train_sft.py`, `backend/src/config.py`.

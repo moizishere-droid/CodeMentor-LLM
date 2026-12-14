@@ -1,0 +1,57 @@
+{
+  "adapter": "/experiments/dpo-1b5c1116d9cb/train/final-adapter",
+  "base_revision": "0cb88a4f764b7a12671c53f0838cd831a0843b95",
+  "repositories": {
+    "sft": {
+      "repo_id": "Abdulmoiz123/codementor-llm-sft",
+      "previous_revision": "1c5835dea22f33c95964dc83c12736d1add3b87f",
+      "revision": "2f95a0260356f550d57fade201ac1995a70d4566",
+      "files": [
+        "adapter_config.json",
+        "adapter_model.safetensors",
+        "special_tokens_map.json",
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "removed": [
+        "training_args.bin"
+      ]
+    },
+    "dpo": {
+      "repo_id": "Abdulmoiz123/codementor-llm-dpo",
+      "previous_revision": "7914abdb1ac97b29090709f33109bbb3d7031556",
+      "revision": "6c122c5cf75fff7a21e984c6f54540f539ca73c1",
+      "files": [
+        "adapter_config.json",
+        "adapter_model.safetensors",
+        "special_tokens_map.json",
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "removed": [
+        "training_args.bin"
+      ]
+    },
+    "merged": {
+      "repo_id": "Abdulmoiz123/codementor-llm-merged",
+      "previous_revision": "fe93901e457a07d0ae25003c71568a590733bb32",
+      "revision": "3f98b19141b7a5492fd70e3efeb617d822160cb6",
+      "files": [
+        "config.json",
+        "generation_config.json",
+        "model-00001-of-00004.safetensors",
+        "model-00002-of-00004.safetensors",
+        "model-00003-of-00004.safetensors",
+        "model-00004-of-00004.safetensors",
+        "model.safetensors.index.json",
+        "special_tokens_map.json",
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "removed": [
+        "model.safetensors"
+      ]
+    }
+  },
+  "completed_at": "2026-12-14T05:12:29.132817+00:00"
+}
