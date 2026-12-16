@@ -145,7 +145,7 @@ def generate_stream(request: GenerateRequest, user: User = Depends(current_user)
 @router.get("/logs", response_model=LogsResponse)
 def get_logs(limit: int = Query(default=50, ge=1, le=100), offset: int = Query(default=0, ge=0),
              search: str = Query(default="", max_length=500), period: Literal["all", "today", "week", "month", "starred"] = "all",
-             sort: Literal["newest", "oldest"] = "newest", db: Session = Depends(get_db), user: User = Depends(current_user)):
+             sort: Literal["newest", "oldest"] = "newest", conversation_id: str | None = Query(default=None, max_length=40), db: Session = Depends(get_db), user: User = Depends(current_user)):
     """
     Retrieve recent inference logs.
     Args:
@@ -167,6 +167,8 @@ def get_logs(limit: int = Query(default=50, ge=1, le=100), offset: int = Query(d
     elif period in dates:query=query.filter(InferenceLog.timestamp>=dates[period])
     # Group before pagination; matching any turn includes the entire conversation.
     key=func.coalesce(InferenceLog.conversation_id,func.printf("legacy-%d",InferenceLog.id))
+    if conversation_id is not None:
+        query = query.filter(key == conversation_id)
     latest=func.max(InferenceLog.timestamp)
     matching=query.with_entities(key.label("conversation_key"),latest.label("latest")).group_by(key)
     total=matching.count()

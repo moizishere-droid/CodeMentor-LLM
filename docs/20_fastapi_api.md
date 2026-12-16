@@ -55,3 +55,5 @@ For Hugging Face, use durable storage compatible with SQLite file locking and po
 | Log grouping | One record per conversation; all saved turns are returned chronologically |
 | Search and stars | Search any saved turn, star the entire conversation |
 | Migration | Add indexed conversation ID; assign legacy records individual IDs without deleting data |
+
+Refresh restoration adds authenticated GET /auth/me and optional conversation_id filtering on GET /logs. Both use existing session validation and per-user ownership; no model or database schema changes.

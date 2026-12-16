@@ -50,7 +50,7 @@ Browser -> Streamlit -> authenticated FastAPI -> Modal A10G -> merged NF4 weight
 - Merged: https://huggingface.co/Abdulmoiz123/codementor-llm-merged
 - Base: https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct
 
-The production serving code pins the verified merged model revision. Live frontend code-block formatting, contextual follow-ups, grouped history and chat resumption were verified after the Space update; 92 local regression tests passed. Training, evaluation and publication commands are documented phase by phase.
+The production serving code pins the verified merged model revision. Live frontend code-block formatting, contextual follow-ups, grouped history and chat resumption were verified after the Space update; 96 local regression tests passed. Training, evaluation and publication commands are documented phase by phase.
 
 ## Dependency setup
 

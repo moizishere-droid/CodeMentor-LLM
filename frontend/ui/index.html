@@ -34,13 +34,24 @@ nav { min-height: 86px; padding: 0 14px; }
   .links { width: 100%; justify-content: space-around; gap: 4px; }
   .links button { width: 44px; min-width: 44px; }
 }
+@media(max-width: 600px) {
+  nav, :root[data-page="logs"] nav { flex-direction: column; min-height: 96px; padding: 6px 16px 8px; gap: 4px; }
+  .brand { width: auto; min-height: 30px; margin: 0; }
+  .links { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); width: 100%; gap: 4px; }
+  .links > div { min-width: 0; }
+  .links button { width: 100%; min-width: 0; min-height: 44px; padding: 0 3px; gap: 3px; border: 1px solid var(--cm-border); border-radius: 9px; }
+  .links .label { display: inline; font-size: 11px; white-space: nowrap; }
+  .links .icon { font-size: 13px; }
+  .links .icon svg { width: 13px; height: 13px; }
+  .appearance { border: 0; padding: 0; }
+}
 </style></head>
 <body>
 <nav aria-label="Main navigation"><button id="home" class="brand" aria-label="CodeMentor-LLM home"><span class="brand-symbol" aria-hidden="true">&lt;/&gt;</span>Code Mentor LLM</button><div class="links">
-<div class="tip-wrap"><button id="workspace" aria-label="Workspace" aria-current="page"><span class="icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/></svg></span><span class="label">Workspace</span></button></div>
-<div class="tip-wrap"><button id="logs" aria-label="Request Log"><span class="icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12"/><path d="M2 5h2M2 12h2M2 19h2"/></svg></span><span class="label">Request Log</span></button></div>
+<div class="tip-wrap"><button id="workspace" aria-label="Workspace" aria-current="page"><span class="icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/></svg></span><span class="label">Chat</span></button></div>
+<div class="tip-wrap"><button id="logs" aria-label="Request Log"><span class="icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12"/><path d="M2 5h2M2 12h2M2 19h2"/></svg></span><span class="label">Requests</span></button></div>
 <div><button id="logout" aria-label="Log out"><span class="icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a3 3 0 00-3 3v10a3 3 0 003 3h4m5-13 5 5-5 5M9 12h12"/></svg></span><span class="label">Log out</span></button></div>
-<div class="appearance tip-wrap"><button id="appearance" aria-label="Appearance"><span class="icon" aria-hidden="true">◐</span></button></div>
+<div class="appearance tip-wrap"><button id="appearance" aria-label="Appearance"><span class="icon" aria-hidden="true">◐</span><span class="label">Theme</span></button></div>
 </div></nav>
 <script>
 (() => {
@@ -48,14 +59,10 @@ nav { min-height: 86px; padding: 0 14px; }
   let appearance = 'light';
   let revision = 0;
   let pendingRevision = 0;
-  let inFlight = null;
-  let confirmed = {page, appearance};
-  let sendTimer;
-  let queuedChange = false;
   const send = (type, payload = {}) => window.parent.postMessage({isStreamlitMessage: true, type, ...payload}, '*');
   let lastFrameHeight = null;
   const syncFrameHeight = () => {
-    const height = window.innerWidth <= 520 ? 132 : (page === 'logs' ? 80 : 108);
+    const height = window.innerWidth <= 600 ? 104 : (page === 'logs' ? 80 : 108);
     if (height === lastFrameHeight) return;
     lastFrameHeight = height;
     send('streamlit:setFrameHeight', {height});
@@ -87,20 +94,9 @@ nav { min-height: 86px; padding: 0 14px; }
     return true;
   };
   const emit = () => {
-    if (inFlight) return;
-    if (page === confirmed.page && appearance === confirmed.appearance) {
-      queuedChange = false;
-      return;
-    }
-    queuedChange = false;
-    pendingRevision = ++revision;
-    inFlight = {page, appearance, revision};
-    send('streamlit:setComponentValue', {value: inFlight});
-  };
-  const queueChange = () => {
-    queuedChange = true;
-    clearTimeout(sendTimer);
-    sendTimer = setTimeout(emit, 80);
+    revision = Math.max(revision + 1, Date.now());
+    pendingRevision = revision;
+    send('streamlit:setComponentValue', {value: {page, appearance, revision}});
   };
   window.addEventListener('message', event => {
     if (event.source !== window.parent || event.data?.type !== 'streamlit:render') return;
@@ -108,41 +104,67 @@ nav { min-height: 86px; padding: 0 14px; }
     revision = Math.max(revision, acknowledged);
     // An older rerun can arrive while a new selection is being acknowledged.
     if (acknowledged < pendingRevision) return;
-    const hasQueuedChange = queuedChange || (inFlight && (page !== inFlight.page || appearance !== inFlight.appearance));
-    confirmed = {page: event.data.args.page, appearance: event.data.args.appearance};
-    inFlight = null;
     pendingRevision = 0;
     document.documentElement.dataset.revision = String(acknowledged);
-    if (!hasQueuedChange) {
-      page = confirmed.page;
-      appearance = confirmed.appearance;
-    }
+    page = event.data.args.page;
+    appearance = event.data.args.appearance;
     applyAppearance();
     render();
     syncFrameHeight();
-    if (hasQueuedChange) queueChange();
   });
   document.getElementById('home').onclick = () => {
-    page = 'home'; render(); queueChange();
+    page = 'home'; render(); emit();
   };
   document.getElementById('workspace').onclick = () => {
-    if (page === 'workspace') return;
-    page = 'workspace'; render(); queueChange();
+    page = 'workspace'; render(); emit();
   };
   document.getElementById('logs').onclick = () => {
-    if (page === 'logs') return;
-    page = 'logs'; render(); queueChange();
+    page = 'logs'; render(); emit();
   };
   document.getElementById('logout').onclick = () => {
-    page = 'logout'; render(); queueChange();
+    page = 'logout'; render(); emit();
   };
   document.getElementById('appearance').onclick = () => {
     appearance = appearance === 'dark' ? 'light' : 'dark';
     applyAppearance();
-    queueChange();
+    emit();
   };
   send('streamlit:componentReady', {apiVersion: 1});
   window.addEventListener('resize', syncFrameHeight);
+  // On mobile, visualViewport reports the keyboard's overlap with the layout viewport.
+  try {
+    const host = window.parent;
+    const formatter = new Intl.DateTimeFormat(undefined, {
+      month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+    });
+    const formatDates = () => {
+      for (const time of host.document.querySelectorAll('.cm-log-meta time[datetime]')) {
+        const date = new Date(time.dateTime);
+        if (Number.isNaN(date.getTime())) continue;
+        const label = formatter.format(date);
+        if (time.textContent !== label) time.textContent = label;
+      }
+    };
+    const dates = new MutationObserver(formatDates);
+    dates.observe(host.document.body, {childList: true, subtree: true});
+    formatDates();
+    window.addEventListener('pagehide', () => dates.disconnect(), {once: true});
+    const viewport = host.visualViewport;
+    if (viewport) {
+      const fitComposer = () => {
+        const overlap = Math.max(0, host.innerHeight - viewport.height - viewport.offsetTop);
+        host.document.documentElement.style.setProperty('--cm-keyboard-overlap', overlap + 'px');
+      };
+      viewport.addEventListener('resize', fitComposer);
+      viewport.addEventListener('scroll', fitComposer);
+      fitComposer();
+      window.addEventListener('pagehide', () => {
+        viewport.removeEventListener('resize', fitComposer);
+        viewport.removeEventListener('scroll', fitComposer);
+        host.document.documentElement.style.removeProperty('--cm-keyboard-overlap');
+      }, {once:true});
+    }
+  } catch (_) { /* The dock still uses the layout viewport when cross-origin. */ }
   syncFrameHeight();
 })();
 </script></body></html>

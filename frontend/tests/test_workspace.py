@@ -12,6 +12,13 @@ FRONTEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(FRONTEND))
 
 
+@pytest.fixture(autouse=True)
+def browser_bridge_ready():
+    # AppTest does not execute the browser component's JavaScript.
+    with patch("ui._session", side_effect=lambda **kwargs: {"ready": True}):
+        yield
+
+
 def workspace() -> AppTest:
     app = AppTest.from_file(str(FRONTEND / "app.py"))
     app.session_state["auth_token"] = "test-session"
@@ -162,7 +169,7 @@ def test_logs_present_only_requested_fields_with_full_response():
     assert "Success" in content
     assert "Answer" in content
     assert "latency_ms" not in content
-    assert "2026-10-26T12:00:00" not in content
+    assert 'datetime="2026-10-26T12:00:00Z">Oct 26, 12:00 PM</time>' in content
     assert not app.expander
     assert not app.dataframe
 
@@ -207,7 +214,11 @@ def test_followup_preserves_questions_and_answers_in_same_chat():
     assert len(app.chat_message) == 4
     assert len(app.session_state.chat_turns)==2
     previous_id=app.session_state.conversation_id
-    next(b for b in app.button if b.label=="New Chat").click().run()
+    with patch("requests.get") as get, patch("requests.post") as post:
+        next(b for b in app.button if b.label=="New Chat").click().run()
+    get.assert_not_called()
+    post.assert_not_called()
+    assert app.text_area[0].proto.placeholder == "What are you working on?"
     assert not app.chat_message
     assert "conversation_id" not in app.session_state
     with patch("requests.post",return_value=response):
@@ -294,7 +305,7 @@ def test_account_pages_switch_and_validate_profile_before_signup():
     app = AppTest.from_file(str(FRONTEND / "app.py")).run()
     assert not app.exception
     assert [field.label for field in app.text_input] == ["Username", "Password"]
-    assert not app.get("component_instance")
+    assert not app.get("component_instance")  # the browser bridge is mocked
     next(button for button in app.button if button.key == "landing_signup").click().run()
     assert [field.label for field in app.text_input] == ["Username", "Email", "Password", "Confirm password"]
     with patch("requests.post") as post:
@@ -411,12 +422,45 @@ def test_grouped_history_can_resume_existing_chat():
         "success":True,"conversation_id":"chat-abc","message_count":4,"messages":[
          {"id":7,"prompt":"first question","response":"first answer","success":True},
          {"id":8,"prompt":"followup","response":"second answer","success":True}]}]}
-    with patch("requests.get",return_value=response):
+    with patch("requests.get",return_value=response) as get:
         app.run()
         next(b for b in app.button if b.key=="open_log_7").click().run()
         content="\n".join(m.value for m in app.markdown)
         assert "first answer" in content and "second answer" in content
         next(b for b in app.button if b.label=="Continue Chat").click().run()
+        get.assert_called_once()
     assert app.session_state.conversation_id=="chat-abc"
     assert len(app.session_state.chat_turns)==2
     assert len(app.chat_message)==4
+
+
+def test_refresh_opens_workspace_without_fetching_history():
+    app = AppTest.from_file(str(FRONTEND / "app.py"))
+    identity = MagicMock(status_code=200)
+    identity.json.return_value = {"username": "returning-user"}
+    with patch("ui.browser_session", return_value={"ready": True, "token": "saved-token", "conversation_id": "saved-chat"}), patch("requests.get", return_value=identity) as get:
+        app.run()
+    assert not app.exception
+    assert app.session_state.auth_token == "saved-token"
+    assert app.session_state.page == "workspace"
+    assert "conversation_id" not in app.session_state
+    assert not app.chat_message
+    get.assert_called_once()
+    assert get.call_args.args[0].endswith("/auth/me")
+
+
+def test_expired_browser_session_is_not_restored():
+    app = AppTest.from_file(str(FRONTEND / "app.py"))
+    with patch("ui.browser_session", return_value={"ready": True, "token": "expired"}), patch("requests.get", return_value=MagicMock(status_code=401)):
+        app.run()
+    assert not app.exception
+    assert "auth_token" not in app.session_state
+    assert app.session_state.clear_browser_session is True
+
+
+def test_mobile_landing_buttons_select_account_mode():
+    app = AppTest.from_file(str(FRONTEND / "app.py")).run()
+    app.button(key="mobile_landing_signup").click().run()
+    assert app.session_state.mobile_account_selected is True
+    assert app.session_state.account_mode == "Sign up"
+    assert app.text_input(key="signup_email")

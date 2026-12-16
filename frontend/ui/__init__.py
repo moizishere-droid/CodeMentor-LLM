@@ -9,6 +9,10 @@ import streamlit.components.v1 as components
 
 ASSETS = Path(__file__).parent
 _header = components.declare_component("codementor_header", path=str(ASSETS))
+_session = components.declare_component("codementor_session", path=str(ASSETS / "session"))
+
+def browser_session(**kwargs):
+    return _session(**kwargs, key="browser_session", default=None)
 
 
 def render_shell(*, show_navigation: bool = True) -> str:
@@ -27,8 +31,6 @@ def render_shell(*, show_navigation: bool = True) -> str:
                 # Only the explicit New Chat action resets the current conversation.
                 st.session_state.page = "workspace"
             elif event.get("page") in ("workspace", "logs", "logout"):
-                if event["page"] == "logs" and st.session_state.page != "logs":
-                    st.session_state.pop("request_log_data", None)
                 st.session_state.page = event["page"]
             if event.get("appearance") in ("light", "dark"):
                 st.session_state.appearance = event["appearance"]

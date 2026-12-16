@@ -70,3 +70,7 @@ Space commit `0b04867` has the structured response presentation and standardized
 | New Chat and saved conversation resume | Passed |
 | Deployment source synchronization | Passed |
 | Live multi-turn inference | Passed: Python to JavaScript contextual follow-up |
+
+## Responsive and session-restoration regression (15 December 2026)
+
+96 local tests passed, zero failed. Added checks for restored exact conversation, expired session rejection, mobile account selection, authenticated identity and cross-account conversation isolation. The browser component and responsive CSS still require live device verification after the Space rebuild.

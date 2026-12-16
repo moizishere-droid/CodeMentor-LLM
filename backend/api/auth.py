@@ -83,6 +83,11 @@ def login(data: Credentials, db: Session = Depends(get_db)):
     return new_session(db, user)
 
 
+@router.get("/me")
+def me(user: User = Depends(current_user)):
+    return {"username": user.username}
+
+
 @router.post("/logout")
 def logout(user: User = Depends(current_user), credentials: HTTPAuthorizationCredentials = Depends(bearer), db: Session = Depends(get_db)):
     session = db.get(AuthSession, hashlib.sha256(credentials.credentials.encode()).hexdigest())

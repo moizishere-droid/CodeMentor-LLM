@@ -148,3 +148,17 @@ def test_streaming_followup_reuses_conversation_context(client):
     logs = client.get("/logs", headers=headers).json()
     assert logs["total"] == 1
     assert [turn["response"] for turn in logs["logs"][0]["messages"]] == ["first answer", "second answer"]
+
+
+def test_restore_identity_and_exact_thread_is_account_scoped(client):
+    client, _ = client
+    alice = register(client, "restore-alice")
+    bob = register(client, "restore-bob")
+    assert client.get("/auth/me", headers=alice).json()["username"] == "restore-alice"
+    assert client.get("/auth/me").status_code == 401
+    with patch.object(routes, "generate_response", return_value={"response": "answer", "latency_ms": 1, "success": True}):
+        client.post("/generate", headers=alice, json={"prompt": "old", "conversation_id": "restore-thread"})
+        client.post("/generate", headers=alice, json={"prompt": "new", "conversation_id": "another-thread"})
+    result = client.get("/logs?conversation_id=restore-thread", headers=alice).json()
+    assert result["total"] == 1 and result["logs"][0]["conversation_id"] == "restore-thread"
+    assert client.get("/logs?conversation_id=restore-thread", headers=bob).json()["total"] == 0

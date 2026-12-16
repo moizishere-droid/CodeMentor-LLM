@@ -1,9 +1,8 @@
 """CodeMentor-LLM's Streamlit workspace; API contracts are unchanged."""
 
+from contextlib import nullcontext
 from datetime import datetime
 from uuid import uuid4
-import base64
-from pathlib import Path
 import json
 import os
 from collections.abc import Iterator
@@ -13,7 +12,7 @@ from time import monotonic
 import requests
 import streamlit as st
 from dotenv import load_dotenv
-from ui import format_answer_markdown, render_heading, render_shell
+from ui import format_answer_markdown, render_heading, render_shell, browser_session
 
 load_dotenv()
 API_URL = os.getenv("API_URL", "http://localhost:8000")
@@ -31,6 +30,8 @@ st.set_page_config(
 def require_session(response: requests.Response) -> None:
     if response.status_code == 401:
         st.session_state.clear()
+        st.session_state.session_checked = True
+        st.session_state.clear_browser_session = True
         st.rerun()
 
 
@@ -40,10 +41,11 @@ def auth_headers() -> dict[str, str]:
 
 def set_account_mode(mode: str) -> None:
     st.session_state.account_mode = mode
+    st.session_state.mobile_account_selected = True
 
 
 LOGIN_INTRO = """
-<style>.cm-login-intro { --cm-feature-reference: url(data:image/jpeg;base64,ARTWORK_DATA); }</style>
+<style>.cm-login-intro { --cm-feature-reference: url("./component/ui.codementor_header/assets/login-reference.jpg"); }</style>
 <div class="cm-login-intro">
   <span class="cm-landing-eyebrow">YOUR CODING WORKSPACE</span>
   <h1>Welcome back to<br>Code Mentor LLM</h1>
@@ -53,7 +55,7 @@ LOGIN_INTRO = """
     <div><span class="cm-feature-icon">▤</span><section><h3>Save your progress</h3><p>Keep your conversations and code safe.</p></section></div>
     <div><span class="cm-feature-icon">ϟ</span><section><h3>Grow your skills</h3><p>Get help, feedback, and new perspectives.</p></section></div>
   </div>
-  <div class="cm-reference-art" role="img" aria-label="Coding workspace illustration" style="background-image:url(data:image/jpeg;base64,ILLUSTRATION_DATA)"></div>
+  <div class="cm-reference-art" role="img" aria-label="Coding workspace illustration" style="background-image:url(ILLUSTRATION_URL)"></div>
 </div>
 """
 
@@ -73,6 +75,8 @@ def render_account() -> None:
     st.markdown('<span class="cm-auth-page" aria-hidden="true"></span>', unsafe_allow_html=True)
     mode = st.session_state.get("account_mode", "Log in")
     st.markdown('<span class="cm-login-landing" aria-hidden="true"></span>', unsafe_allow_html=True)
+    if st.session_state.get("mobile_account_selected"):
+        st.markdown('<span class="cm-mobile-account-selected"></span>', unsafe_allow_html=True)
     account_key = "signup" if mode == "Sign up" else "login"
     alternative = "Sign up" if mode == "Log in" else "Log in"
     brand, action = st.columns([6, 2])
@@ -84,14 +88,19 @@ def render_account() -> None:
         st.button(alternative, key="landing_signup", on_click=set_account_mode, args=(alternative,), use_container_width=True)
     introduction, account_column = st.columns([1.08, 1], gap="large")
     with introduction:
-        artwork = base64.b64encode((Path(__file__).parent / "ui/assets/login-reference.jpg").read_bytes()).decode("ascii")
         intro = LOGIN_INTRO
         if mode == "Sign up":
             intro = intro.replace("Welcome back to<br>Code Mentor LLM", "Start your journey<br>with Code Mentor LLM").replace(
                 "Log in to continue your coding journey.<br>Save your progress, access your workspaces,<br>and pick up right where you left off.",
                 "Create an account to save your progress,<br>access your workspaces, and pick up right<br>where you left off.")
-        illustration = artwork if mode == "Log in" else base64.b64encode((Path(__file__).parent / "ui/assets/signup-reference.jpg").read_bytes()).decode("ascii")
-        st.markdown(intro.replace("ARTWORK_DATA", artwork).replace("ILLUSTRATION_DATA", illustration), unsafe_allow_html=True)
+        filename = "login-reference.jpg" if mode == "Log in" else "signup-reference.jpg"
+        st.markdown(intro.replace("ILLUSTRATION_URL", f"./component/ui.codementor_header/assets/{filename}"),
+                    unsafe_allow_html=True)
+        with st.container(key="mobile_landing_actions"):
+            st.markdown('<div class="cm-mobile-landing-copy"><h1>Welcome to<br>Code Mentor LLM</h1><p>Learn, debug, and build with AI.</p></div><img class="cm-mobile-code-art" src="./component/ui.codementor_header/assets/mobile-welcome.jpg" alt="" width="450" height="415" fetchpriority="high">', unsafe_allow_html=True)
+            with st.container(key="mobile_account_buttons"):
+                st.button("Log in", key="mobile_landing_login", on_click=set_account_mode, args=("Log in",), type="primary", use_container_width=True)
+                st.button("Sign up", key="mobile_landing_signup", on_click=set_account_mode, args=("Sign up",), use_container_width=True)
     with account_column:
         with st.container():
             st.markdown('<span class="cm-account-card" aria-hidden="true"></span>', unsafe_allow_html=True)
@@ -147,6 +156,7 @@ def render_account() -> None:
                 st.session_state.clear()
                 st.session_state.auth_token = account["token"]
                 st.session_state.username = account["username"]
+                st.session_state.session_checked = True
                 st.rerun()
             except (requests.RequestException, ValueError):
                 show_account_message("The account service is unavailable. Please try again.")
@@ -203,11 +213,14 @@ def set_prompt(value: str) -> None:
 
 def prepare_question() -> None:
     """Capture the submitted text and clear only a valid, submitted draft."""
-    if st.session_state.prompt.strip():
+    st.session_state.empty_question = not st.session_state.prompt.strip()
+    if not st.session_state.empty_question:
         st.session_state.submitted_question = st.session_state.prompt
         st.session_state.prompt = ""
         st.session_state.draft = ""
         st.session_state.has_asked = True
+        if "conversation_id" not in st.session_state:
+            st.session_state.conversation_id = uuid4().hex
 
 
 def render_question(question: str):
@@ -229,17 +242,12 @@ def render_workspace() -> None:
     st.session_state.setdefault("prompt", st.session_state.get("draft", ""))
     turns = st.session_state.setdefault("chat_turns", [])
     has_asked = st.session_state.get("has_asked", False) or bool(turns) or "answer" in st.session_state
-    intro = st.empty()
-    new_chat_area = st.empty()
-    response_area = st.empty()
-    feedback_area = st.empty()
-    generation_indicator = st.empty()
-    scenery = base64.b64encode((Path(__file__).parent / "ui/assets/workspace-reference.jpg").read_bytes()).decode("ascii")
     response_class = " cm-workspace-response" if has_asked else ""
-    st.markdown(f'<style>.block-container:has(.cm-workspace-page){{--cm-workspace-reference:url(data:image/jpeg;base64,{scenery});}}</style>'
-                f'<span class="cm-workspace-page{response_class}" aria-hidden="true"></span>'
-                f'<div class="cm-workspace-art cm-workspace-art-left" style="background-image:url(data:image/jpeg;base64,{scenery})" aria-hidden="true"></div>'
-                f'<div class="cm-workspace-art cm-workspace-art-right" style="background-image:url(data:image/jpeg;base64,{scenery})" aria-hidden="true"></div>', unsafe_allow_html=True)
+    st.markdown(f'<span class="cm-workspace-page{response_class}" aria-hidden="true"></span>'
+                '<div class="cm-workspace-art cm-workspace-art-left" aria-hidden="true"></div>'
+                '<div class="cm-workspace-art cm-workspace-art-right" aria-hidden="true"></div>',
+                unsafe_allow_html=True)
+    intro = st.empty()
     if not has_asked:
         with intro.container():
             st.markdown('<span class="cm-workspace-home" aria-hidden="true"></span>', unsafe_allow_html=True)
@@ -248,10 +256,10 @@ def render_workspace() -> None:
                 "Let’s work it out, together.",
                 "Untangle a bug, explore an idea, or build something new.",
             )
-    if has_asked:
-        with new_chat_area.container():
-            st.button("New Chat", key="workspace_new_chat", on_click=start_new_request)
-    if turns:
+    response_area = st.empty()
+    feedback_area = st.empty()
+    generation_indicator = st.empty()
+    if turns and not st.session_state.get("submitted_question"):
         with response_area.container():
             render_turns(turns)
     elif "answer" in st.session_state:
@@ -259,30 +267,33 @@ def render_workspace() -> None:
             st.markdown(format_answer_markdown(st.session_state.answer))
     if "response_error" in st.session_state and not turns:
         feedback_area.error(st.session_state.response_error)
-    with st.form("question", clear_on_submit=False):
+    with st.container(key="mobile_chat_dock") if has_asked else nullcontext():
         if has_asked:
-            st.markdown('<span class="cm-compact-composer" aria-hidden="true"></span>', unsafe_allow_html=True)
-            entry, send = st.columns([12, 1])
-            with entry:
+            st.button("New Chat", key="workspace_new_chat", on_click=start_new_request)
+        with st.form("followup_question" if has_asked else "first_question", clear_on_submit=False):
+            if has_asked:
+                st.markdown('<span class="cm-compact-composer" aria-hidden="true"></span>', unsafe_allow_html=True)
+                entry, send = st.columns([12, 1])
+                with entry:
+                    prompt = st.text_area(
+                        "Your coding question", placeholder="Ask another coding question…",
+                        height=68, key="prompt", label_visibility="collapsed",
+                    )
+            else:
                 prompt = st.text_area(
-                    "Your coding question", placeholder="Ask another coding question…",
-                    height=68, key="prompt", label_visibility="collapsed",
+                    "Your coding question", placeholder="What are you working on?",
+                    height=100, key="prompt", label_visibility="collapsed",
                 )
-        else:
-            prompt = st.text_area(
-                "Your coding question", placeholder="What are you working on?",
-                height=100, key="prompt", label_visibility="collapsed",
-            )
-            model, send = st.columns([6, 1])
-            with model:
-                st.markdown(
-                    '<span class="cm-model">Llama 3.2 · Coding assistant</span>',
-                    unsafe_allow_html=True,
+                model, send = st.columns([6, 1])
+                with model:
+                    st.markdown(
+                        '<span class="cm-model">Llama 3.2 · Coding assistant</span>',
+                        unsafe_allow_html=True,
+                    )
+            with send:
+                submitted = st.form_submit_button(
+                    "Send question", type="primary", help="Send question", on_click=prepare_question
                 )
-        with send:
-            submitted = st.form_submit_button(
-                "Send question", type="primary", help="Send question", on_click=prepare_question
-            )
 
     # The submit callback runs before this render. Switching from the welcome
     # composer to the compact composer can recreate the submit widget, so its
@@ -306,7 +317,7 @@ def render_workspace() -> None:
     else:
         suggestions_area.empty()
 
-    if submitted and not question.strip():
+    if st.session_state.pop("empty_question", False) or (submitted and not question.strip()):
         st.warning("Enter a coding question before sending.")
     elif submitted:
         generation_indicator.markdown('<span class="cm-generating" aria-hidden="true"></span>', unsafe_allow_html=True)
@@ -351,23 +362,23 @@ def render_workspace() -> None:
 def render_log_record(record: dict[str, object]) -> None:
     """Show the entire saved conversation in chronological order."""
     messages=record.get("messages") or [record]
-    with st.container(border=True):
+    with st.container(border=True, key=f"log_expanded_{record['id']}"):
         for turn in messages:
             succeeded=turn["success"] is True
             status="Success" if succeeded else "Failed"
             status_class="cm-status-success" if succeeded else "cm-status-failed"
             st.markdown(f'<div class="cm-log-header"><strong>Request #{escape(str(turn["id"]))}</strong>'
                         f'<span class="cm-status {status_class}" aria-label="Status: {status}">{status}</span></div>'
-                        '<p class="cm-log-label">Prompt</p>'
-                        f'<p class="cm-log-prompt">{escape(str(turn["prompt"]))}</p>',unsafe_allow_html=True)
-            st.markdown('<p class="cm-log-label">Response</p>',unsafe_allow_html=True)
+                        '<div class="cm-log-turn-prompt"><p class="cm-log-label">Prompt</p>'
+                        f'<p class="cm-log-prompt">{escape(str(turn["prompt"]))}</p>'
+                        '<p class="cm-log-label cm-log-response-label">Response</p></div>',unsafe_allow_html=True)
             st.markdown(format_answer_markdown(str(turn["response"])))
         st.button("Continue Chat",key=f"continue_chat_{record['id']}",on_click=continue_chat,args=(record,))
 
 
 def start_new_request() -> None:
     for key in ("answer","has_asked","response_error","active_request","prompt","draft",
-                "submitted_question","chat_turns","conversation_id"):
+                "submitted_question","chat_turns","conversation_id","empty_question"):
         st.session_state.pop(key,None)
     st.session_state.page="workspace"
 
@@ -411,7 +422,7 @@ def render_logs() -> None:
         if signature != st.session_state.get("log_signature") or "request_log_data" not in st.session_state:
             response = requests.get(f"{API_URL}/logs", params={"limit": 50, "offset": (page_number - 1) * 50,
                                     "search": search, "period": period, "sort": "newest"},
-                                    headers=auth_headers(), timeout=30)
+                                    headers=auth_headers(), timeout=(2, 4))
             require_session(response)
             response.raise_for_status()
             st.session_state.request_log_data = response.json()
@@ -431,22 +442,28 @@ def render_logs() -> None:
             for record in data["logs"]:
                 with st.container(border=True):
                     st.markdown('<span class="cm-log-row" aria-hidden="true"></span>', unsafe_allow_html=True)
-                    icon, details, timestamp, actions = st.columns([.45, 5.5, 2, .45])
+                    icon, details, actions = st.columns([.55, 7, .55], gap="small")
                     with icon:
                         st.markdown('<span class="cm-history-icon">☏</span>', unsafe_allow_html=True)
-                    with details:
+                    with details, st.container(key=f"log_summary_{record['id']}"):
                         prompt = " ".join(str(record["prompt"]).split())
                         title = prompt[:70] + ("…" if len(prompt) > 70 else "")
                         if st.button(title, key=f"open_log_{record['id']}", use_container_width=True):
                             st.session_state.active_request = None if st.session_state.get("active_request") == record["id"] else record["id"]
-                        st.caption(prompt[:120] + ("…" if len(prompt) > 120 else ""))
-                    with timestamp:
                         raw = str(record.get("timestamp", ""))
                         try:
-                            label = datetime.fromisoformat(raw).strftime("%b %d, %I:%M %p")
+                            stamp = datetime.fromisoformat(raw)
+                            label = stamp.strftime("%b %d, %I:%M %p")
+                            iso_stamp = stamp.isoformat() + ("Z" if stamp.tzinfo is None else "")
+                            time_label = f'<time datetime="{escape(iso_stamp)}">{escape(label)}</time>'
                         except ValueError:
-                            label = ""
-                        st.markdown(f'<div class="cm-log-meta"><time>{escape(label)}</time><span class="cm-message-count">{int(record.get("message_count",2))} messages</span></div>', unsafe_allow_html=True)
+                            time_label = ""
+                        count = int(record.get("message_count", 2))
+                        unit = "message" if count == 1 else "messages"
+                        st.markdown(
+                            f'<div class="cm-log-meta">{time_label}<span class="cm-message-count">{count} {unit}</span></div>',
+                            unsafe_allow_html=True,
+                        )
                     with actions:
                         with st.popover("⋮"):
                             if st.button("Unstar" if record.get("starred") else "Star request", key=f"star_{record['id']}"):
@@ -458,11 +475,15 @@ def render_logs() -> None:
                     if st.session_state.get("active_request") == record["id"]:
                         render_log_record(record)
             total_pages = max(1, (data["total"] + 49) // 50)
-            total, previous, current, following = st.columns([8, .6, .6, .6])
-            total.caption(f"Total requests: {data['total']}")
-            previous.button("←", disabled=page_number <= 1, on_click=change_log_page, args=(-1,), key="previous_logs")
-            current.button(str(page_number), disabled=True, key="current_logs", type="primary")
-            following.button("→", disabled=page_number >= total_pages, on_click=change_log_page, args=(1,), key="next_logs")
+            with st.container(key="log_pagination"):
+                st.caption(f"Total requests: {data['total']}")
+                previous, current, following = st.columns([1, 1, 1], gap="small")
+                previous.button("Previous", disabled=page_number <= 1, on_click=change_log_page,
+                                args=(-1,), key="previous_logs", use_container_width=True)
+                current.button(str(page_number), disabled=True, type="primary",
+                               key="current_logs", use_container_width=True)
+                following.button("Next", disabled=page_number >= total_pages, on_click=change_log_page,
+                                 args=(1,), key="next_logs", use_container_width=True)
     except (requests.RequestException, ValueError, KeyError, TypeError) as error:
         with history:
             st.error(f"We couldn’t load your requests: {error}")
@@ -471,6 +492,44 @@ def render_logs() -> None:
                 st.rerun()
 
 
+def restore_browser_session():
+    """Validate the tab session and open the welcome workspace after refresh."""
+    token = st.session_state.get("auth_token")
+    checked = st.session_state.get("session_checked", False)
+    clear = st.session_state.get("clear_browser_session", False)
+    stored = browser_session(token=token, restore=not checked and not token, clear=clear)
+    if token or checked:
+        return
+    if not isinstance(stored, dict) or not stored.get("ready"):
+        return
+    st.session_state.session_checked = True
+    saved_token = stored.get("token")
+    if not isinstance(saved_token, str) or not saved_token:
+        return
+    headers = {"Authorization": f"Bearer {saved_token}"}
+    try:
+        response = requests.get(f"{API_URL}/auth/me", headers=headers, timeout=(2, 3))
+        if response.status_code == 401:
+            st.session_state.clear_browser_session = True
+            st.rerun()
+        response.raise_for_status()
+        account = response.json()
+        st.session_state.auth_token = saved_token
+        st.session_state.username = account["username"]
+        st.session_state.page = "workspace"
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        st.warning("Could not verify your session. Please sign in to continue.")
+
+
+# Apply the initial surface before the browser session component renders.
+st.markdown("""<style>
+[data-testid="stApp"], [data-testid="stAppViewContainer"] { background: #f5fbf8; }
+[data-testid="stHeader"], [data-testid="stDecoration"] { visibility: hidden; }
+</style>""", unsafe_allow_html=True)
+restore_browser_session()
+if not st.session_state.get("auth_token") and not st.session_state.get("session_checked"):
+    # The bridge always reports ready, including when tab storage is unavailable.
+    st.stop()
 page = render_shell(show_navigation="auth_token" in st.session_state)
 if "auth_token" not in st.session_state:
     render_account()
@@ -485,6 +544,8 @@ else:
             st.error("Could not log out. Please select Log out again to retry.")
             st.stop()
         st.session_state.clear()
+        st.session_state.session_checked = True
+        st.session_state.clear_browser_session = True
         st.rerun()
     if page == "logs":
         render_logs()

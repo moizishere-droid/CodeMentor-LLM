@@ -161,3 +161,9 @@ Space commit `0b04867` has the structured response presentation and standardized
 | Model memory | Recent 4 successful pairs / 6,000 characters; no fixed UI turn limit |
 
 Live conversation verification on 14 December 2026: two successful requests in one saved conversation (four messages). The Python function triple_value returned x * 3; the follow-up converted it to JavaScript tripleValue with the same multiplication. Both question/answer pairs remained visible, the log displayed one entry and four messages, Continue Chat restored both pairs, and New Chat returned to the welcome workspace. The model omitted the requested explanation and changed the function name to camelCase; this is a generation limitation, not a conversation feature failure. The first response took longer to appear after deployment; no timed latency benchmark was measured.
+
+## Responsive landing and navigation
+
+The mobile welcome includes a standalone coding illustration and separate Log in and Sign up buttons. Signed-in views share Chat, Requests, Log out, and Theme controls. Request filters sit below the navbar, pagination uses a fitting three-column grid, and New Chat sits above the follow-up composer.
+
+On refresh, signed-out visitors see Welcome. Signed-in visitors reopen the workspace after token validation without loading request history. Continue Chat uses the conversation already loaded in Requests. Navigation sends the first click immediately and reuses request data until it changes. Workspace artwork uses a cacheable component asset route. Hosting startup and network latency require live measurement.
